@@ -61,10 +61,7 @@ function BrainPage({ params }: { params?: { id?: string } }) {
   }, [search.get('tag'), search.get('open')]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <Page title="Notes" width="full" actions={<>
-      <Button icon="CalendarDays" onClick={() => void openToday(navigate)}>Today’s Note</Button>
-      <Button icon="SquarePen" variant="primary" onClick={() => void newNote(navigate, f.area)}>New Note</Button>
-    </>}>
+    <Page title="Notes" width="full" actions={<Button icon="SquarePen" variant="primary" onClick={() => void newNote(navigate, f.area)}>New Note</Button>}>
       <div className="brain">
         <NoteList selected={id} onImport={() => setImporting(true)} />
         <div className="brain-pane">
@@ -172,6 +169,7 @@ function NoteList({ selected, onImport }: { selected: string | null; onImport: (
       </div>
       <div className="brain-list-foot">
         <span className="faint tiny num">{f.trash ? '' : `${list.data?.total ?? 0} note${list.data?.total === 1 ? '' : 's'}`}</span>
+        <IconButton icon="CalendarDays" label="Open Today’s Note" onClick={() => void openToday(navigate)} />
         <IconButton icon="RefreshCw" label="Update notes from Margin" onClick={() => void compile()} />
         <IconButton icon="FolderInput" label="Import a Markdown folder" onClick={onImport} />
         <IconButton icon="Settings" label="Brain settings" onClick={() => navigate('/settings/brain')} />
@@ -204,12 +202,11 @@ function Home() {
       <h2>{total ? 'Choose a note' : 'Your second brain'}</h2>
       <p className="muted">
         {total
-          ? 'Or start a new one. Link notes with [[double brackets]] and group them with #tags.'
+          ? 'Or start one with New Note. Link notes with [[double brackets]] and group them with #tags.'
           : 'Margin fills it in from your routine, projects, people and days. Write anything else here: people, ideas, plans, reference.'}
       </p>
       <div className="row" style={{ justifyContent: 'center' }}>
-        <Button onClick={() => void openToday(navigate)}>Today’s Note</Button>
-        <Button variant="primary" onClick={() => void newNote(navigate)}>New Note</Button>
+        <Button variant="plain" icon="CalendarDays" onClick={() => void openToday(navigate)}>Open Today’s Note</Button>
       </div>
       {!!areas.data?.length && (
         <div className="brain-home-areas">

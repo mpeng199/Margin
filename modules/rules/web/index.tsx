@@ -5,7 +5,7 @@ import { Page } from '@web/app/Page';
 import { useApi, useAction } from '@web/lib/query';
 import { useModules } from '@web/lib/hooks';
 import { dt } from '@web/lib/format';
-import { Section, Group, Item, Button, IconButton, Sheet, Banner, Tag, Toggle, Field, Input, Select, TextArea, Empty, Why, InfoTip } from '@web/ui';
+import { Section, Group, Item, Button, IconButton, Sheet, Banner, Tag, Toggle, Field, Input, Select, TextArea, Empty, Why } from '@web/ui';
 
 // ---- shapes returned by the daemon (see src/core/rules.ts) ----
 interface JProp { type?: string; enum?: unknown[]; default?: unknown; description?: string; minimum?: number; maximum?: number; maxLength?: number }
@@ -71,7 +71,7 @@ const defaults = (schema: JSchema | null): Record<string, unknown> => Object.fro
     .map(([k, p]) => [k, p.default ?? (p.enum ? p.enum[0] : undefined)] as const)
     .filter(([, v]) => v !== undefined));
 const humanize = (k: string) => { const s = k.replace(/([A-Z])/g, ' $1').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
-const lc = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+const andList = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 /** A small form from a JSON Schema: number, string, boolean and enum fields. Anything else keeps its server default. */
 function ParamFields({ schema, value, onChange }: { schema: JSchema | null; value: Record<string, unknown>; onChange: (v: Record<string, unknown>) => void }) {
@@ -182,15 +182,20 @@ export function RulesEditor() {
   const list = rules.data ?? [];
   const names = new Map(list.map((r) => [r.id, r.name]));
   const modName = (id: string) => modules.data?.find((m) => m.id === id)?.name ?? id;
-  const label = (kind: 'conditions' | 'actions', id: string) => cat?.[kind].find((c) => c.id === id)?.label ?? id;
   const missing = (r: Rule) => [...new Set([
     ...r.when.map((w) => cat?.conditions.find((c) => c.id === w.condition)),
     ...r.then.map((t) => cat?.actions.find((a) => a.id === t.action)),
   ].filter((c) => c && !c.available).map((c) => modName(c!.module)))];
+  // Every rule's source, once, so the one ⓘ carries all the citations; each rule's own reason is in its sheet.
+  const sources = [...new Set(list.flatMap((r) => (r.source ?? '').split(';').map((x) => x.trim())).filter(Boolean))];
 
   return (
     <>
-      <Section title="Rules" why="Decided in advance, so you don’t have to decide when you’re tired (Gollwitzer & Sheeran 2006)."
+      <Section title="Rules"
+        why={<>
+          <Why source="Gollwitzer & Sheeran 2006">Decided in advance, so you don’t have to decide when you’re tired.</Why>
+          <span className="source">Each rule’s reason and source are in its Edit sheet.{sources.length > 0 && ` The rules cite ${andList(sources)}.`}</span>
+        </>}
         end={<Button icon="Plus" disabled={!cat} onClick={() => setDraft(blank())}>New Rule</Button>}>
         <Group>
           {list.map((r) => {
@@ -199,8 +204,6 @@ export function RulesEditor() {
               <Item key={r.id} className={r.enabled && r.available ? '' : 'rules-off'}>
                 <div className="title">
                   <div className="rules-name"><span>{r.name}</span>{!r.available && <Tag>Unavailable</Tag>}</div>
-                  <div className="sub">If {r.when.map((w) => lc(label('conditions', w.condition))).join(' and ')}
-                    {r.why && <InfoTip label={`Why “${r.name}”`}><Why source={r.source}>{r.why}</Why></InfoTip>}</div>
                   {needs.length > 0 && <div className="sub">Needs {needs.join(' and ')} turned on.</div>}
                 </div>
                 <Button variant="plain" disabled={!cat} onClick={() => setDraft(toDraft(r))}>Edit</Button>
@@ -212,7 +215,7 @@ export function RulesEditor() {
         </Group>
       </Section>
 
-      <Section title="History" why="Each time a rule fired.">
+      <Section title="History">
         <Group>
           {(history.data ?? []).slice(0, 15).map((h) => (
             <Item key={h.id}>

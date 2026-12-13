@@ -5,7 +5,7 @@ import { api } from '@web/lib/api';
 import { useApi, useAction } from '@web/lib/query';
 import { fmtDur, relDayLower } from '@web/lib/format';
 import { Section, Group, Item, Button, Sheet, Field, Input, Select, Segmented, Banner, Empty, Tag, Icon, Disclosure, toast } from '@web/ui';
-import { slugify } from '../model';
+import { slugify, statusGloss } from '../model';
 import { ActivateSheet } from './views/Activate';
 import { Dot, ErrorLine, ICONS, Swatches, useSend, type Project, type Summary, type SummaryProject, type Template } from './shared';
 import { PALETTE } from '../model';
@@ -130,11 +130,12 @@ function ProjectCard({ p, sp, restartDue, onActivate, onMove }: { p: Project; sp
   );
 }
 
-function Shelf({ title, list, defaultOpen }: { title: string; list: Project[]; defaultOpen?: boolean }) {
+function Shelf({ title, list, defaultOpen, meaning }: { title: string; list: Project[]; defaultOpen?: boolean; meaning?: string }) {
   const [, navigate] = useLocation();
   if (!list.length) return null;
   return (
     <Disclosure title={title} count={list.length} defaultOpen={defaultOpen}>
+      {meaning && <p className="pj-shelf-meaning">{meaning}</p>}
       <Group>
         {list.map((p) => (
           <Item key={p.id} onClick={() => navigate(`/projects/${p.id}`)} role="link" tabIndex={0}>
@@ -173,9 +174,9 @@ export function ProjectsPage() {
     reorder.mutate({ ids: [...ids, ...(s?.projects ?? []).filter((p) => !ids.includes(p.id)).map((p) => p.id)] });
     setTimeout(() => document.querySelector<HTMLElement>(`[data-pj-row="${id}"]`)?.focus(), 120);
   };
-  const groups: { title: string; list: SummaryProject[]; why?: string }[] = [
-    { title: 'Core', list: by('core'), why: 'Core projects get real time each week. Two non-school projects at a time: cutting load beats coping (Panagioti 2017).' },
-    { title: 'Maintain', list: by('maintain'), why: 'Each has a weekly minimum and a cap.' },
+  const groups: { title: string; list: SummaryProject[]; why?: string; meaning: string }[] = [
+    { title: 'Core', list: by('core'), meaning: statusGloss('core', s?.wip.limit), why: 'Core projects get real time each week. Two non-school projects at a time: cutting load beats coping (Panagioti 2017).' },
+    { title: 'Maintain', list: by('maintain'), meaning: statusGloss('maintain'), why: 'Each has a weekly minimum and a cap.' },
   ];
   const wip = s ? `${s.wip.count} of ${s.wip.limit} non-school projects in Core` : undefined;
   return (
@@ -189,15 +190,15 @@ export function ProjectsPage() {
         </Section>
       )}
       {groups.map((g) => g.list.length > 0 && (
-        <Section key={g.title} title={g.title} why={g.why}>
+        <Section key={g.title} title={g.title} why={g.why} meta={g.meaning}>
           <div className="pj-grid">{g.list.map((p) => <ProjectCard key={p.id} p={p} sp={p} restartDue={s?.restartDue.includes(p.id)} onMove={(d) => move(p.id, d)} />)}</div>
         </Section>
       ))}
-      {s && <Shelf title="Paused" list={by('pause')} defaultOpen={by('pause').some((p) => s.restartDue.includes(p.id))} />}
-      <Shelf title="Dropped" list={dropped} />
+      {s && <Shelf title="Paused" meaning={statusGloss('pause')} list={by('pause')} defaultOpen={by('pause').some((p) => s.restartDue.includes(p.id))} />}
+      <Shelf title="Dropped" meaning={statusGloss('drop')} list={dropped} />
       {s && !s.projects.length && !dropped.length && <Section><Group><Empty action={<Button variant="primary" onClick={() => setCreating(true)} disabled={!!locked}>New Project</Button>}>No projects yet.</Empty></Group></Section>}
       {creating && <NewProjectSheet onClose={() => setCreating(false)} locked={locked} projects={[...(s?.projects ?? []), ...(archived.data ?? [])]} />}
-      <ActivateSheet project={activating} tradeoffs={s?.tradeoffs ?? []} onClose={() => setActivating(null)} />
+      <ActivateSheet project={activating} wipLimit={s?.wip.limit} tradeoffs={s?.tradeoffs ?? []} onClose={() => setActivating(null)} />
     </Page>
   );
 }

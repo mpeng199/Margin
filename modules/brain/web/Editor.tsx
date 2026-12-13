@@ -107,9 +107,9 @@ export function Editor({ value, onChange, titles, onDone, autoFocus }: {
         onBlur={() => setTimeout(() => setMenu(null), 120)} />
       {menu && options.length > 0 && (
         <div id="brain-suggest" className="brain-suggest" role="listbox" aria-label="Link to a note" style={{ top: menu.top, left: Math.max(0, menu.left) }}>
-          {options.map((o, i) => (
+          {options.map((o, i) => ( // mouse move, not enter: a list that opens under a resting pointer keeps the keyboard’s choice
             <div key={`${o.title}-${o.hint}`} id={`brain-suggest-${i}`} role="option" aria-selected={i === active} className="brain-suggest-item"
-              onMouseDown={(e) => { e.preventDefault(); pick(o.title); }} onMouseEnter={() => setActive(i)}>
+              onMouseDown={(e) => { e.preventDefault(); pick(o.title); }} onMouseMove={() => setActive(i)}>
               <span className="ellipsis">{o.title}</span><span className="brain-suggest-hint">{o.hint}</span>
             </div>
           ))}

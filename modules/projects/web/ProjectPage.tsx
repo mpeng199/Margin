@@ -5,7 +5,8 @@ import { useApi } from '@web/lib/query';
 import { useEnabled } from '@web/lib/hooks';
 import { Segmented, Button, Empty, Group, Section } from '@web/ui';
 import { People } from '../../delegation/web';
-import { Dot, StatusTag, type Detail } from './shared';
+import { Dot, type Detail } from './shared';
+import { useProjectStatus } from './ProjectStatus';
 import { OverviewView } from './views/Overview';
 import { TasksView } from './views/Tasks';
 import { TimelineView } from './views/Timeline';
@@ -28,6 +29,7 @@ export function ProjectPage({ params }: { params: { id: string } }) {
   const view: View = VIEWS.find((v) => v.value === wanted)?.value ?? 'overview';
   const setView = (v: View) => navigate(`/projects/${id}${v === 'overview' ? '' : `?v=${v}`}`, { replace: true });
   const people = useEnabled('delegation');
+  const status = useProjectStatus(q.data);
 
   // ⌘⌥1–7 jump between sub-views.
   useEffect(() => {
@@ -45,7 +47,7 @@ export function ProjectPage({ params }: { params: { id: string } }) {
     return <Page title="Project" width="narrow"><Section><Group><Empty action={<Button onClick={() => navigate('/projects')}>All Projects</Button>}>This project no longer exists.</Empty></Group></Section></Page>;
   }
   return (
-    <Page title={p ? <span className="pj-title"><Dot color={p.color} size={12} />{p.name}</span> : 'Project'} subtitle={p ? <StatusTag status={p.status} /> : undefined} width={view === 'timeline' || view === 'calendar' ? 'full' : 'wide'}>
+    <Page title={p ? <span className="pj-title"><Dot color={p.color} size={12} />{p.name}</span> : 'Project'} subtitle={status.control ?? undefined} width={view === 'timeline' || view === 'calendar' ? 'full' : 'wide'}>
       <div className="pj-viewbar">
         <Segmented label="Project view" value={view} onChange={setView} options={VIEWS.map((v) => ({ value: v.value, label: v.label }))} />
         <span className="faint tiny">⌘⌥1 to 7</span>
@@ -61,6 +63,7 @@ export function ProjectPage({ params }: { params: { id: string } }) {
           {view === 'log' && <LogView id={id} />}
         </div>
       )}
+      {status.sheets}
     </Page>
   );
 }

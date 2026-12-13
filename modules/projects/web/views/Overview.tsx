@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react';
-import { useLocation } from 'wouter';
 import { api } from '@web/lib/api';
 import { useApi, useAction } from '@web/lib/query';
-import { fmtDur, relDay, relDayLower, fmtDay, todayISO } from '@web/lib/format';
-import { addDays } from '@core/time';
+import { fmtDur, relDayLower, fmtDay } from '@web/lib/format';
 import { Section, Group, Item, Button, Sheet, Field, Input, TextArea, Segmented, CapacityBar, Banner, Tag } from '@web/ui';
 import { SEPARATIONS, type Separation } from '../../model';
 import { ActivateSheet } from './Activate';
 import { Links } from './Links';
-import { ErrorLine, MaintenanceFields, StatusTag, emptyMaintenance, useSend, STATUS_LABEL, type Detail, type Maintenance, type Overview as Ov, type Project, type Status, type Summary } from '../shared';
+import { ErrorLine, MaintenanceFields, emptyMaintenance, useSend, type Detail, type Maintenance, type Overview as Ov, type Project, type Summary } from '../shared';
 
 const SEP_LABEL: Record<Separation, string> = { hidden: 'Hidden', milestones: 'Milestones and deadlines', everything: 'Everything' };
 const SEP_NOTE: Record<Separation, string> = {
@@ -45,55 +43,11 @@ function MaintenanceSheet({ p, onClose }: { p: Project; onClose: () => void }) {
   );
 }
 
-function StatusSheet({ p, onClose }: { p: Project; onClose: () => void }) {
-  const [, navigate] = useLocation();
-  const { busy, error, run, setError } = useSend();
-  const [status, setStatus] = useState<Status>(p.status === 'pause' || p.status === 'drop' ? 'core' : p.status);
-  const [restart, setRestart] = useState(p.restartDate ?? addDays(todayISO(), 28));
-  const [mt, setMt] = useState<Maintenance>(emptyMaintenance(p.maintenance));
-  const [archiveTd, setArchiveTd] = useState(false);
-  useEffect(() => setError(null), [status, setError]);
-  const submit = async () => {
-    const body: Record<string, unknown> = { status, reason: `Changed from ${STATUS_LABEL[p.status]}` };
-    if (status === 'pause') body.restartDate = restart;
-    if (status === 'maintain') body.maintenance = mt;
-    if (status === 'drop' && p.todoist?.type === 'project') body.archiveTodoistProject = archiveTd;
-    const out = await run(() => api.post<Project & { changeSetId?: string }>(`/api/projects/${p.id}/status`, body));
-    if (!out) return;
-    onClose();
-    if (out.changeSetId) navigate(`/changes/${out.changeSetId}`);
-  };
-  const opts: { value: Status; label: string }[] = [{ value: 'core', label: 'Core' }, { value: 'maintain', label: 'Maintain' }, { value: 'pause', label: 'Pause' }, { value: 'drop', label: 'Drop' }];
-  return (
-    <Sheet open onClose={onClose} title="Change Status" subtitle={`${p.name} is set to ${STATUS_LABEL[p.status]}.`}
-      footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={busy || status === p.status} onClick={submit}>{status === 'drop' ? 'Drop Project' : status === 'pause' ? 'Pause Project' : `Set to ${STATUS_LABEL[status]}`}</Button></>}>
-      <div className="stack">
-        <Segmented label="New status" value={status} onChange={setStatus} options={p.isSchool ? opts.slice(0, 2) : opts} />
-        {p.isSchool && <p className="small muted">School stays Core or Maintain. It can’t be paused or dropped here.</p>}
-        {status === 'core' && <p className="small muted">Core projects get planned time every week. At most two non-school projects can be Core.</p>}
-        {status === 'maintain' && <MaintenanceFields value={mt} onChange={setMt} />}
-        {status === 'pause' && (
-          <Field label="Restart date" hint="Hidden from Today and planning until then. Margin asks whether to bring it back; it never resumes on its own."><Input type="date" min={addDays(todayISO(), 1)} value={restart} onChange={(e) => setRestart(e.target.value)} /></Field>
-        )}
-        {status === 'drop' && (
-          <>
-            <p className="small">Dropping archives this tab and keeps its data. Its open Todoist tasks are closed out through a change set, which opens for your review. Nothing is deleted.</p>
-            {p.todoist?.type === 'project' && (
-              <label className="row small"><input type="checkbox" checked={archiveTd} onChange={(e) => setArchiveTd(e.target.checked)} /> Also archive the linked Todoist project (kept, not deleted)</label>
-            )}
-          </>
-        )}
-        <ErrorLine error={error} />
-      </div>
-    </Sheet>
-  );
-}
-
 export function OverviewView({ id, project }: { id: string; project: Detail }) {
   const ov = useApi<Ov>(`/api/projects/${id}/overview`);
   const sum = useApi<Summary>('/api/projects/summary');
   const patch = useAction<Record<string, unknown>>('patch', `/api/projects/${id}`);
-  const [sheet, setSheet] = useState<'status' | 'maint' | 'activate' | null>(null);
+  const [sheet, setSheet] = useState<'maint' | 'activate' | null>(null);
   const o = ov.data;
   const p = project;
   const b = o?.budget;
@@ -161,19 +115,6 @@ export function OverviewView({ id, project }: { id: string; project: Detail }) {
         </Section>
       )}
 
-      <Section title="Status">
-        <Group>
-          <Item>
-            <div className="title">Status<div className="sub">{p.status === 'pause' && p.restartDate ? `Restart decision ${fmtDay(p.restartDate)}` : p.status === 'maintain' ? 'Held at its maintenance line' : p.status === 'core' ? 'Planned every week' : ''}</div></div>
-            <StatusTag status={p.status} />
-            {p.status !== 'proposed' && <Button onClick={() => setSheet('status')}>Change…</Button>}
-          </Item>
-          {(o?.statusLog ?? []).slice(0, 3).map((s) => (
-            <Item key={s.id}><div className="title small muted">{s.from ? `${STATUS_LABEL[s.from]} to ${STATUS_LABEL[s.to]}` : `Created as ${STATUS_LABEL[s.to]}`}{s.note ? `. ${s.note}` : ''}</div><span className="meta">{fmtDay(s.at.slice(0, 10))}</span></Item>
-          ))}
-        </Group>
-      </Section>
-
       <Section title="Separation" why="Controls how much of this project reaches your main calendar and Today.">
         <Group pad>
           <Segmented label="Separation" value={p.separation} onChange={(v) => patch.mutate({ separation: v })} options={SEPARATIONS.map((s) => ({ value: s, label: SEP_LABEL[s] }))} />
@@ -182,9 +123,8 @@ export function OverviewView({ id, project }: { id: string; project: Detail }) {
       </Section>
 
       <Links p={p} />
-      {sheet === 'status' && <StatusSheet p={p} onClose={() => setSheet(null)} />}
       {sheet === 'maint' && <MaintenanceSheet p={p} onClose={() => setSheet(null)} />}
-      <ActivateSheet project={sheet === 'activate' ? p : null} tradeoffs={sum.data?.tradeoffs ?? []} onClose={() => setSheet(null)} />
+      <ActivateSheet project={sheet === 'activate' ? p : null} wipLimit={sum.data?.wip.limit} tradeoffs={sum.data?.tradeoffs ?? []} onClose={() => setSheet(null)} />
     </>
   );
 }

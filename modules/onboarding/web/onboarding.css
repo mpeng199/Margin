@@ -18,3 +18,4 @@
 .ob-free { height: 6px; border-radius: 3px; background: var(--bg-inset); overflow: hidden; }
 .ob-free > div { height: 100%; background: var(--accent); border-radius: 3px; }
 .ob-proj .select { max-width: 170px; }
+.ob-proj .pj-status { width: 94px; justify-content: space-between; margin-top: 5px; }

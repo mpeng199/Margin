@@ -1,6 +1,6 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { queryClient } from '@web/lib/query';
-import { Field, Input, TextArea, Icon, Tag } from '@web/ui';
+import { Field, Input, TextArea, Icon } from '@web/ui';
 import type { Project, Phase, Milestone, StatusChange, Status, Maintenance, Template } from '../model';
 import { PALETTE } from '../model';
 import type { Task } from '../../todoist/manifest';
@@ -33,7 +33,6 @@ export interface PlanPreview { title: string; summary: string; changes: { kind: 
 
 export const STATUS_LABEL: Record<Status, string> = { core: 'Core', maintain: 'Maintain', pause: 'Paused', drop: 'Dropped', proposed: 'Proposed' };
 export const STATUS_TONE: Record<Status, 'accent' | 'amber' | undefined> = { core: 'accent', maintain: undefined, pause: undefined, drop: undefined, proposed: 'amber' };
-export const StatusTag = ({ status }: { status: Status }) => <Tag tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Tag>;
 
 export const COLOR_NAMES = ['Blue', 'Green', 'Orange', 'Purple', 'Teal', 'Indigo', 'Brown', 'Cyan', 'Yellow', 'Gray'];
 export const ICONS = ['Folder', 'GraduationCap', 'Send', 'FlaskConical', 'Users', 'Microscope', 'BookOpen', 'Atom', 'HeartHandshake', 'MapPin', 'Leaf', 'Workflow', 'Box', 'CalendarClock', 'Briefcase', 'Code', 'Palette', 'Music', 'Dumbbell', 'Globe'];
