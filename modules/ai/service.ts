@@ -11,7 +11,7 @@ import { z } from 'zod';
 import type { ClaudeTool, Ctx } from '../../src/core/types';
 import type { ProposedChange } from '../../src/core/changesets';
 import { uid } from '../../src/core/db';
-import { now, today, fromISO } from '../../src/core/time';
+import { now, today, fromISO, at } from '../../src/core/time';
 import {
   AiError, CARE_TEXT, WELLBEING_KEY, createApiProvider, createPlanProvider, detectClaudeCli, detectCrisis, estimateCostUsd, estimateTokens,
   planLoginStatus, stripWellbeing, zeroUsage, type Provider, type ProviderRequest, type ProviderResult, type ProviderTool,
@@ -19,6 +19,12 @@ import {
 import { CARE_NOTE, SYSTEM, TASKS } from './prompts';
 
 export const KEY_ACCOUNT = 'claude.apiKey';
+
+/** "Tue, Oct 27": how a date reads in a change set title (the web's fmtDay format). */
+export function dayLabel(date: string): string {
+  const d = at(date, '12:00');
+  return d.isValid ? d.toFormat('EEE, MMM d') : date;
+}
 export const FEATURES = ['plan_day', 'shutdown_actions', 'weekly_summary', 'draft_message', 'parse_capture', 'ask'] as const;
 export type Feature = (typeof FEATURES)[number];
 
@@ -366,8 +372,8 @@ export function createAiService(ctx: Ctx) {
       }
       const res = await invoke(feature, base);
       const o = out(res);
-      if (feature === 'plan_day') return withChangeSet(o, `Plan for ${input.date}`, res.text);
-      if (feature === 'weekly_summary') return withChangeSet(o, `Week of ${input.weekStart}: proposed changes`, res.text);
+      if (feature === 'plan_day') return withChangeSet(o, `Plan for ${dayLabel(input.date)}`, res.text);
+      if (feature === 'weekly_summary') return withChangeSet(o, `Week of ${dayLabel(input.weekStart)}: proposed changes`, res.text);
       if (feature === 'ask') {
         const q = (input.messages[input.messages.length - 1].content as string).replace(/\s+/g, ' ').slice(0, 60);
         return withChangeSet(o, `From Ask: ${q}`, res.text);

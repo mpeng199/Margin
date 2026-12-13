@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { testApp } from '../../tests/helpers';
+import { zeroUsage } from '../../src/integrations/claude';
 
 const ask = (content: string) => ({ feature: 'ask', input: { messages: [{ role: 'user', content }] } });
 
@@ -28,7 +29,7 @@ describe('the scripted stand-in for Claude (dev daemon only)', () => {
     await a.req('POST', '/api/ai/dev/scripted', { on: true });
     const r = await a.req('POST', '/api/ai/run', ask('What should I do first tonight?'));
     expect(r.status).toBe(200);
-    expect(r.json.text).toMatch(/^\*\*\d+ min free\*\* on 2026-10-26, with \d+ min already planned\./);
+    expect(r.json.text).toMatch(/^\*\*\d+ min free\*\* on Mon, Oct 26, with \d+ min already planned\./);
     expect(r.json.text).toMatch(/- Start with “.+”\./);
     expect(r.json.toolCalls.map((c: any) => c.name)).toEqual(['get_capacity', 'list_tasks']);
     expect(r.json.changeSetId).toBeUndefined();
@@ -42,7 +43,7 @@ describe('the scripted stand-in for Claude (dev daemon only)', () => {
     const target = tasks.find((t) => /\b[A-Za-z]{5,}\b/.test(t.content))!;
     const word = target.content.match(/\b[A-Za-z]{5,}\b/)![0];
     const r = await a.req('POST', '/api/ai/run', ask(`Move the ${word} one to tomorrow`));
-    expect(r.json.text).toContain(`move “${tasks.find((t) => t.content.toLowerCase().includes(word.toLowerCase()))!.content}” to 2026-10-27`);
+    expect(r.json.text).toContain(`move “${tasks.find((t) => t.content.toLowerCase().includes(word.toLowerCase()))!.content}” to Tue, Oct 27.`);
     expect(r.json.changeSetId).toBeTruthy();
     const set = (await a.req('GET', `/api/changesets/${r.json.changeSetId}`)).json;
     expect(set.status).toBe('pending');
@@ -60,6 +61,24 @@ describe('the scripted stand-in for Claude (dev daemon only)', () => {
     expect(r.json.text).toContain('988');
     expect(r.json.toolCalls).toEqual([]);
     expect(a.ctx.bus.since('gethelp.opened', '2000-01-01').map((e: any) => e.payload.reason)).toEqual(['ask']);
+  });
+
+  it('titles the change sets it makes with dates a person reads, not YYYY-MM-DD', async () => {
+    const a = await app();
+    const taskId = a.ctx.service<any>('todoist').tasks({})[0].id;
+    // A stand-in that proposes moving one task to the date it was asked about.
+    a.ctx.service<any>('ai').useProvider({
+      id: 'plan',
+      async run(req: any) {
+        const date = /\d{4}-\d{2}-\d{2}/.exec(req.messages[req.messages.length - 1].content.split('</margin_context>').pop())![0];
+        await req.tools.find((t: any) => t.name === 'propose_task_changes').execute({ changes: [{ action: 'reschedule', taskId, date }] });
+        return { text: 'One change.', usage: zeroUsage(), model: 'fake', stopReason: 'end_turn', rounds: 2 };
+      },
+    });
+    const plan = await a.req('POST', '/api/ai/run', { feature: 'plan_day', input: { date: '2026-11-02' } });
+    expect((await a.req('GET', `/api/changesets/${plan.json.changeSetId}`)).json.title).toBe('Plan for Mon, Nov 2');
+    const week = await a.req('POST', '/api/ai/run', { feature: 'weekly_summary', input: { weekStart: '2026-11-01' } });
+    expect((await a.req('GET', `/api/changesets/${week.json.changeSetId}`)).json.title).toBe('Week of Sun, Nov 1: proposed changes');
   });
 
   it('returns valid JSON for the structured features', async () => {

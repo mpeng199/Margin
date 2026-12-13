@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { Link } from 'wouter';
 import { defineWebModule } from '@web/lib/module';
 import { Page } from '@web/app/Page';
+import { useNav } from '@web/app/nav';
 import { useApi, useAction } from '@web/lib/query';
-import { Section, Group, Item, Button, Banner, Sheet, Field, Input, Segmented, Icon } from '@web/ui';
+import { useDay } from '@web/lib/hooks';
+import { Section, Group, Item, Button, Banner, Sheet, Field, Input, Segmented, Icon, Why } from '@web/ui';
 import { RED_FLAGS, reasonLabel } from '../flags';
 import type { HelpState } from '../manifest';
 
@@ -84,13 +86,50 @@ function ContactSheet({ initial, open, onClose }: { initial: HelpState['contact'
   );
 }
 
+/** Changing the load works better than coping with it: the levers Margin already has, one click from here. */
+function Workload() {
+  const day = useDay().data;
+  const nav = useNav();
+  const has = (path: string) => nav.some((n) => n.path === path);
+  const queue = useApi<unknown[]>(has('/plan') ? '/api/plan/triage-queue' : null);
+  if (!day) return null;
+  const carried = queue.data?.length ?? 0;
+  const levers = [
+    carried > 0 && { href: '/today', icon: 'ListChecks', title: 'Triage Carried Tasks', sub: `${carried} ${carried === 1 ? 'task has' : 'tasks have'} been carried three times.` },
+    has('/projects') && { href: '/projects', icon: 'FolderKanban', title: 'Pause a Project', sub: 'Nothing until the date you pick.' },
+    has('/scripts') && { href: '/scripts', icon: 'MessageSquareText', title: 'Say-No Scripts', sub: 'Words for turning down a new ask.' },
+    day.mode === 'day' && !day.lateNight && day.lateNightAvailable.allowed && { href: '/today?late=1', icon: 'Moon', title: 'Work Late Tonight', sub: 'Once a week. Your stop moves later; lights-out doesn’t.' },
+  ].filter((l): l is { href: string; icon: string; title: string; sub: string } => !!l);
+  if (!levers.length) return null;
+  return (
+    <Section title="If it’s too much work" why={<Why source="Panagioti 2017">Changing the workload works better than coping techniques.</Why>}>
+      {day.workAllowed ? (
+        <Group>
+          {levers.map((l) => (
+            <Link key={l.href} href={l.href} className="item clickable gh-lever">
+              <Icon name={l.icon} size={17} />
+              <div className="title"><div>{l.title}</div><div className="sub">{l.sub}</div></div>
+              <Icon name="ChevronRight" size={14} className="faint" />
+            </Link>
+          ))}
+        </Group>
+      ) : (
+        <Group pad className="gh-note"><p>Triage, pausing a project and saying no open again with your work views tomorrow morning.</p></Group>
+      )}
+    </Section>
+  );
+}
+
 function HelpPage() {
   const { data } = useHelp();
+  const day = useDay().data;
   const [editing, setEditing] = useState(false);
   const c = data?.contact ?? null;
   const reason = data?.open && data.reason && data.reason !== 'requested' ? reasonLabel(data.reason) : null;
+  // Evening mode hides the sidebar, so this page needs its own way back.
+  const evening = day?.mode === 'evening' && !day.workAllowed;
   return (
-    <Page title="Get Help" width="narrow">
+    <Page title="Get Help" width="narrow" actions={evening && <Link href="/today" className="btn plain gh-back"><Icon name="ChevronLeft" size={15} />Back to Evening</Link>}>
       <div className="gh-hero">
         <Icon name="LifeBuoy" size={22} className="gh-icon" />
         <h2>If things feel heavy, you don’t have to sort it out alone.</h2>
@@ -118,13 +157,15 @@ function HelpPage() {
         </Group>
       </Section>}
 
+      <Workload />
+
       <Section title="Signs it’s worth telling someone" why="Answering is optional, and your answers stay on this Mac.">
         <RedFlagCheck />
       </Section>
 
       <Section title="What Margin is, and isn’t">
         <Group pad className="gh-note">
-          <p>Burnout and depression overlap heavily (r ≈ .80; Bianchi 2021). That’s why Margin never calls what you’re going through “just burnout.”</p>
+          <p><Why source="Bianchi 2021: r ≈ .80">Burnout and depression overlap heavily.</Why> That’s why Margin never calls what you’re going through “just burnout.”</p>
           <p>Margin is a planner, not a medical tool. It can’t diagnose anything or replace a doctor, a counselor, or someone who knows you. If this has lasted a few weeks, or you’re not sure, talking to one of them is a good next step.</p>
         </Group>
       </Section>

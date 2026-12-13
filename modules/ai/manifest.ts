@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { defineModule } from '../../src/core/types';
 import { addDays } from '../../src/core/time';
 import { KNOWN_MODELS, createScriptedProvider } from '../../src/integrations/claude';
-import { createAiService, FEATURES, KEY_ACCOUNT, type AiService } from './service';
+import { createAiService, dayLabel, FEATURES, KEY_ACCOUNT, type AiService } from './service';
 import { registerReadRoutes } from './read';
 
 const settings = z.object({
@@ -100,7 +100,7 @@ export default defineModule({
             if (!t) throw new Error(`No task with id "${m.taskId}". Use ids from list_tasks.`);
             const name = `“${t.content}”`;
             return [
-              { kind: 'task.meta', title: `${m.optional ? 'Optional' : 'Must-do'} for ${i.date}: ${name}`, payload: { taskId: m.taskId, patch: { mustDoDate: i.date, optional: !!m.optional } }, before: { mustDoDate: t.meta.mustDoDate, optional: t.meta.optional } },
+              { kind: 'task.meta', title: `${m.optional ? 'Optional' : 'Must-do'} for ${dayLabel(i.date)}: ${name}`, payload: { taskId: m.taskId, patch: { mustDoDate: i.date, optional: !!m.optional } }, before: { mustDoDate: t.meta.mustDoDate, optional: t.meta.optional } },
               ...(m.optional || t.labels.includes(label) ? [] : [{ kind: 'todoist.task.label', title: `Label ${name} “${label}” in Todoist`, payload: { taskId: m.taskId, label } }]),
             ];
           });

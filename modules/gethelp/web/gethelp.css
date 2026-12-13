@@ -18,3 +18,11 @@ a.btn { text-decoration: none; }
 .gh-result { margin: var(--s3) 0 0; color: var(--ink-2); font-size: var(--t-body); line-height: 1.5; }
 .gh-note p { margin: 0; line-height: 1.55; color: var(--ink-2); }
 .gh-note p + p { margin-top: var(--s2); }
+.gh-note .why-line { font-size: inherit; color: inherit; }
+.gh-note .info-btn { margin-left: 2px; }
+/* Workload levers: plain rows that go somewhere, in the app's own colors (red stays with 988) */
+a.gh-lever { color: inherit; text-decoration: none; }
+a.gh-lever > svg:first-child { color: var(--ink-2); flex: none; }
+a.gh-lever:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 0; } /* the group clips an outer ring */
+a.btn.gh-back, a.btn.gh-back:hover { text-decoration: none; }
+.gh-back { padding-left: 6px; gap: 2px; }

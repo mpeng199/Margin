@@ -1,0 +1,21 @@
+/* Review changes: the list of change sets, and one set's before → after diff. */
+a.btn.cs-back, a.btn.cs-back:hover { text-decoration: none; }
+.cs-back { padding-left: 6px; gap: 2px; }
+
+a.cs-set { color: inherit; text-decoration: none; }
+a.cs-set:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 0; } /* the group clips an outer ring */
+
+.cs-summary { margin-top: var(--s2); white-space: pre-wrap; }
+
+.change-row { align-items: flex-start; }
+.change-row .cs-check { flex: none; margin-top: 3px; }
+.change-row .cs-status { flex: none; display: inline-flex; margin-top: 1px; }
+.change-row .diff dd { min-width: 0; overflow-wrap: anywhere; }
+.change-row .diff .input { height: 28px; }
+.cs-arrow { color: var(--ink-3); margin-right: 6px; }
+.cs-error { color: var(--amber); margin-top: var(--s1); }
+.cs-edit { display: flex; gap: var(--s2); flex: none; }
+
+/* Discard at the leading edge, the one primary action at the trailing edge. */
+.cs-actions { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s5); flex-wrap: wrap; }
+.cs-apply { display: flex; align-items: center; gap: var(--s3); margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
