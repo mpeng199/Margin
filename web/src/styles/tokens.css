@@ -60,6 +60,7 @@
   --green-soft: rgba(52, 199, 89, 0.13);
   --red: #c4271c;            /* Get help, red flags only          (5.6:1 on white) */
   --red-soft: rgba(255, 59, 48, 0.1);
+  --red-fill: #c4271c;       /* filled red buttons, both appearances: white text 5.6:1 */
 
   /* The horizon: day light and dusk */
   --day: #f2c46d;

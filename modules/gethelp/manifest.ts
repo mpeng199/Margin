@@ -86,7 +86,7 @@ export type GetHelpService = ReturnType<typeof createGetHelpService>;
 
 export default defineModule({
   id: 'gethelp',
-  name: 'Get help',
+  name: 'Get Help',
   description: '988, a trusted adult, and a check for red flags.',
   core: true,
   settings,

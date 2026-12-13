@@ -31,7 +31,7 @@ button { font: inherit; color: inherit; }
 ::placeholder { color: var(--ink-3); }
 .num { font-variant-numeric: tabular-nums; }
 .muted { color: var(--ink-2); }
-.faint { color: var(--ink-2); opacity: 0.85; }
+.faint { color: var(--ink-2); }
 .small { font-size: var(--t-callout); }
 .tiny { font-size: var(--t-sub); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -91,7 +91,7 @@ button { font: inherit; color: inherit; }
 .side-search:hover { background: var(--bg-selected); }
 .side-search .kbd { margin-left: auto; background: none; }
 .side-toggle { border: 0; background: none; width: 100%; text-align: left; cursor: default; }
-.side-toggle svg { color: var(--ink-3); }
+.side-toggle svg { color: var(--ink-2); }
 .side-foot { display: flex; flex-direction: column; gap: 2px; padding-top: var(--s2); border-top: 0.5px solid var(--line); -webkit-app-region: no-drag; }
 
 .main { display: flex; flex-direction: column; min-width: 0; background: var(--bg-content); height: 100%; overflow: hidden; }
@@ -149,6 +149,7 @@ button { font: inherit; color: inherit; }
 .btn.icon { width: 32px; height: 32px; padding: 0; background: none; box-shadow: none; color: var(--ink-2); }
 .btn.icon:hover { background: var(--bg-hover); color: var(--ink); filter: none; }
 .btn .kbd { margin-left: 4px; opacity: 0.7; }
+.btn.primary .kbd { color: inherit; background: none; opacity: 1; }
 
 .kbd { font: 500 var(--t-foot) / 1 var(--font); color: var(--ink-2); padding: 3px 6px; border-radius: 5px; background: var(--bg-inset); }
 
@@ -203,7 +204,8 @@ input[type='checkbox'] { accent-color: var(--accent); width: 15px; height: 15px;
 .info-btn {
   -webkit-app-region: no-drag;
   width: 22px; height: 22px; border-radius: 50%; border: 0; background: none; padding: 0; flex: none;
-  display: inline-grid; place-items: center; color: var(--ink-3); vertical-align: middle;
+  display: inline-grid; place-items: center; vertical-align: middle;
+  color: color-mix(in srgb, var(--ink-2), var(--ink-3)); /* quiet, but 3.9:1: a control needs 3:1 */
 }
 .info-btn:hover, .info-btn:focus-visible { color: var(--accent-text); background: var(--accent-soft); }
 .info-pop {
@@ -360,7 +362,8 @@ input[type='checkbox'] { accent-color: var(--accent); width: 15px; height: 15px;
 .horizon-labels span:last-child { left: auto; right: 0; }
 .tl-time { width: 44px; color: var(--ink-2); font-size: var(--t-callout); text-align: right; flex: none; }
 .tl-swatch { width: 4px; align-self: stretch; border-radius: 2px; flex: none; }
-.tl-past { opacity: 0.5; }
+.tl-past .title, .tl-past .tl-time { color: var(--ink-2); }
+.tl-past .tl-swatch { opacity: 0.4; }
 
 /* ------------------------------------------------------------------ The daily loop: check in → plan → focus → shut down */
 .loop { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--s3); margin-top: var(--s4); }

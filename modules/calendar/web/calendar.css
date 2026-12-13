@@ -66,7 +66,7 @@
 .cal-ev[data-source='fixed'] .cal-ev-title { font-weight: 500; }
 .cal-ev-time { color: var(--ink-2); white-space: nowrap; }
 
-.cal-chip { display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0; height: 18px; padding: 0 5px; border-radius: 4px; font-size: var(--t-sub); }
+.cal-chip { display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0; height: 20px; padding: 0 5px; border-radius: 4px; font-size: var(--t-sub); }
 .cal-chip-time { color: var(--ink-2); flex: none; }
 
 /* Calendars popover */
@@ -75,7 +75,7 @@
   position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: 300px; max-height: 360px; overflow: auto;
   background: var(--bg-group); border-radius: var(--r-group); box-shadow: var(--shadow-float); padding: var(--s2) 0;
 }
-.cal-pop-head { padding: var(--s1) var(--s3) var(--s2); font-size: var(--t-sub); font-weight: 600; color: var(--ink-3); }
+.cal-pop-head { padding: var(--s1) var(--s3) var(--s2); font-size: var(--t-sub); font-weight: 600; color: var(--ink-2); }
 .cal-pop-row { display: flex; align-items: center; gap: var(--s2); padding: 6px var(--s3); font-size: var(--t-body); }
 .cal-pop-row:hover { background: var(--bg-hover); }
 .cal-pop-foot { padding: var(--s2) var(--s3) var(--s1); font-size: var(--t-sub); color: var(--ink-3); border-top: 0.5px solid var(--line); margin-top: var(--s1); }

@@ -5,7 +5,7 @@
 .checkin-energy > .label { font-size: var(--t-callout); color: var(--ink-2); margin-bottom: 5px; }
 .checkin-energy .seg { display: flex; width: 100%; }
 .checkin-energy .seg button { flex: 1; min-width: 0; padding: 0; height: 26px; font-variant-numeric: tabular-nums; }
-.checkin-energy .ends { display: flex; justify-content: space-between; margin-top: 4px; font-size: var(--t-sub); color: var(--ink-3); }
+.checkin-energy .ends { display: flex; justify-content: space-between; margin-top: 4px; font-size: var(--t-sub); color: var(--ink-2); }
 .checkin-more { margin-top: var(--s3); }
 .checkin-more > summary { cursor: default; font-size: var(--t-callout); color: var(--accent); width: fit-content; border-radius: var(--r-control); }
 .checkin-more > summary:focus-visible { outline: none; box-shadow: var(--focus-ring); }

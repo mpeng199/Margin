@@ -2,7 +2,7 @@
 .focus-eyebrow { color: var(--ink-2); font-size: var(--t-body); display: inline-flex; align-items: center; gap: var(--s2); }
 .focus-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
 .focus-clock { font: 200 96px/1.05 var(--font-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin: var(--s3) 0 var(--s1); color: var(--ink); }
-.focus-clock[data-paused='true'] { color: var(--ink-3); }
+.focus-clock[data-paused='true'] { color: var(--ink-2); }
 .focus-sub { color: var(--ink-2); font-size: var(--t-body); min-height: 18px; }
 .focus-bar { height: 3px; border-radius: 2px; background: var(--bg-inset); margin: var(--s5) auto var(--s5); max-width: 360px; overflow: hidden; }
 .focus-bar > div { height: 100%; background: var(--accent); border-radius: 2px; transform-origin: left; transition: transform 1s linear; }
