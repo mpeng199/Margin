@@ -337,7 +337,7 @@ function MustDosWidget() {
     </Item>
   );
   return (
-    <Section title="Must-dos" why="Fewer priorities, more finished (Ivy Lee method)"
+    <Section title="Must-dos" why="Fewer priorities, more finished (Ivy Lee method)."
       meta={<span className={p.cap.used > p.cap.limit ? 'plan-over' : undefined}>{p.cap.used} of {p.cap.limit}</span>}>
       <Group>
         {p.mustDos.map(rowFor)}
@@ -355,7 +355,7 @@ function HomeworkWidget() {
   const { date, plan: p } = usePlanDay();
   if (!p || !date || !p.homework.length) return null;
   return (
-    <Section title="Homework" why="Its own lane: counts toward capacity, not toward your 3 must-dos">
+    <Section title="Homework" meta="Not counted as a must-do">
       <Group>
         {p.homework.map((t) => (
           <Item key={t.id}>
