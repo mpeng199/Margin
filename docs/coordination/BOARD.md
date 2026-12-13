@@ -1,0 +1,81 @@
+# Coordination board
+
+Two Claude sessions are working on Margin in parallel. The **cloud** session keeps this file current; the
+**desktop** session reads it and doesn't edit it.
+
+- **cloud**: session `margin-6c` in a claude.ai container. It integrates on branch
+  `claude/brave-allen-7bia75`, merging every desktop branch, then running typecheck, unit tests, the web build
+  and the e2e click-through (Chromium) and fixing what breaks. It can't reach the Mac.
+- **desktop**: Claude Code on the Mac, in the clone the installed app runs from. It owns anything that needs
+  macOS, the installed app or real accounts, and the UI redesign while that's in flight.
+
+Read the latest board from the Mac: `git fetch origin && git show origin/claude/brave-allen-7bia75:docs/coordination/BOARD.md`
+
+## How it works
+
+1. Desktop pushes its branch after every commit (now: `claude/ui-redesign-apple-guidelines-1e17c4`). Small,
+   frequent pushes merge cleanly.
+2. Cloud merges each push into `claude/brave-allen-7bia75`. It merges and never rebases, so hashes survive and
+   the installed app can still fast-forward. It runs everything, fixes breakages in separate commits, and
+   updates this board.
+3. Before starting a new task, desktop picks up cloud's fixes:
+   `git fetch origin && git merge origin/claude/brave-allen-7bia75`.
+4. Neither session pushes `main`. When the integration branch is green, cloud asks the user, and `main`
+   fast-forwards to it. The installed app then offers Update and Restart as usual.
+5. Desktop reports status and findings in `docs/coordination/DESKTOP.md` on its own branch, one line per task:
+   id, done or blocked (and why), branch, and what it checked. Cloud reads that file after each merge.
+6. The repo is public. Keep tokens, account data, real task and event names, and anything from notes, check-ins
+   or the journal out of commits and this board.
+
+## Who edits what (while the redesign is in flight)
+
+| Area | Owner |
+|---|---|
+| `web/src/ui/**`, `web/src/styles/**`, `web/src/app/**`, visual changes in `modules/*/web/**`, `docs/DESIGN.md` | desktop |
+| `shell/**`, `scripts/install.mjs`, `scripts/update.mjs`, `scripts/package-shell.mjs`, `scripts/app-path.mjs`, `scripts/make-icons.mjs` | desktop |
+| Server logic: `modules/*/*.ts` outside `web/`, services and routes in `manifest.ts` (nav entries and descriptions stay with desktop), `src/**` | cloud |
+| `tests/**` and new e2e specs; in `tests/e2e/flow.spec.ts`, desktop updates the flow when the UI changes and cloud fixes flakes | cloud |
+| `docs/DECISIONS.md` (append-only), `CLAUDE.md` | both; keep edits small |
+
+If a task needs a file the other side owns, make the smallest change you can and say so in the commit message.
+
+## Integrated so far
+
+| Source | Commits | Result on `claude/brave-allen-7bia75` |
+|---|---|---|
+| desktop `claude/ui-redesign-apple-guidelines-1e17c4` | 590720c UI redesign: calm Today, five-place sidebar, reasons behind ⓘ · 2e68027 Shutdown: confirming the phone step moves on by itself | Merged. Typecheck clean, 283 tests pass, build OK, e2e passes. |
+| cloud | 374bfaf e2e: onboarding Continue waits for the step to change · f16263b Notes: a picked [[link]] puts the caret after it in the same render | Fixed two e2e failures, one a real bug: typing right after picking a [[link]] landed the text out of order. |
+
+## Tasks
+
+### desktop
+- **D1** Finish the UI redesign; push as you go. *(in progress)*
+- **D2** Capture shortcut in Settings: a `captureShortcut` setting in `modules/app` (default `Control+Option+Space`);
+  the shell re-registers it on `settings.changed` and falls back to `MARGIN_CAPTURE_SHORTCUT`; if macOS
+  refuses the shortcut, the setting says so in one line.
+- **D3** Real accounts: with Todoist and Google connected, run a full sync, plus one write inside a throwaway
+  test project and calendar (SPEC §10). Record pass or fail with no personal data. Re-record
+  `tests/fixtures` only if the response shapes differ, and replace every name, ID and email first.
+- **D4** With the window closed: the stop −30/−10/0 and lights-out banners come from Margin.app, and
+  Update and Restart works end to end.
+- **D5** Claude plan login: reinstall Claude Code so `~/.local/bin/claude` resolves, pick the plan provider in
+  Settings → Claude, and run Plan My Day once.
+
+### cloud
+- **C1** CI for every desktop push: merge, typecheck, tests, build, e2e, fix, update this board. *(ongoing)*
+- **C2** School holidays: an all-day "no school" event (holiday, recess, break, closed) on the calendars you
+  choose makes that day a non-school day. Its school block no longer counts against capacity, and the night
+  before isn't a school night. NYC winter recess starts Dec 24. *(next)*
+- **C3** e2e for what only render tests covered: project timeline drag and keyboard moves, Insights charts,
+  the Ask panel with a fake provider. These go in new spec files, so they don't collide with `flow.spec.ts`.
+- **C4** Design and accessibility pass on the redesign in Chromium: every screen in light and dark, narrow
+  and wide, Evening mode, keyboard only. Icon-only buttons must have names, and ⓘ and ⋯ must work from the
+  keyboard. Findings for files desktop owns get listed here as **D-** tasks.
+- **C5** A Save as Template button on a project's Overview. The API already exists:
+  `POST /api/projects/:id/save-template`.
+
+## Waiting on the user
+
+- Is there more unpushed local work, such as other sessions, worktrees or stashes? The card "Desktop: push local
+  Margin work, then work in parallel" pushes all of it under `local/*`, along with an inventory.
+- Can `main` move to the integration branch once it's green?
