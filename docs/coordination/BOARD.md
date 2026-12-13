@@ -7,6 +7,11 @@ Two Claude sessions are working on Margin in parallel. The **cloud** session kee
 D2–D6 need the Mac and wait for the user. Cloud now runs D1 as parallel agents, each in its own worktree with its
 own set of files, and merges their branches here. The ownership table below no longer applies.
 
+**Update, Dec 13, later:** all six D1 agents are merged (table below), with the full checks green at 84103b7:
+typecheck, 309 unit tests, build, e2e 5/5. Two follow-up agents are on keyboard focus (sheets, ⌘K, project
+cards, Plan rows, icon names) and the toolbar at 760 px (a leading Back link, the calendar's header and
+Saturday column). A fresh-context usability test (D1.8) runs against a frozen copy of 84103b7.
+
 - **cloud**: session `margin-6c` in a claude.ai container. It integrates on branch
   `claude/brave-allen-7bia75`, merging every desktop branch, then running typecheck, unit tests, the web build
   and the e2e click-through (Chromium) and fixing what breaks. It can't reach the Mac.
@@ -55,15 +60,22 @@ If a task needs a file the other side owns, make the smallest change you can and
 | cloud | a40f2ba scripted Claude for the dev daemon; care banner with Claude on · 2204b65 e2e for timeline, Insights, Ask (C3) | 297 tests; e2e 4 specs pass, and the 3 new ones pass repeated 3 times. |
 | desktop `claude/ui-redesign-apple-guidelines-1e17c4` | a95bc0d Contrast: text at --ink-2, ⓘ at 3.9:1, --red-fill for the 988 buttons | Merged in 5dc4cca with no conflicts. Typecheck clean, 297 tests, build OK, e2e 4 pass. |
 | cloud | 9f14fb4 Plan: checkbox, title and estimate per row; capacity math and a fix when over (D1.1) | 303 tests, e2e 4 pass (the first-run flow now uses the row ⋯ menu and the capacity card's fix button). |
+| cloud | d0b3f2a DESIGN.md: navigation, settings, decision lists · f9db783 Today's Homework meta | Docs and copy only. |
+| cloud agent: changes | b44da10 merge: Change Sets page (D1.4) and Get Help (D1.5) | Review is a detour with Back; one primary (Apply All / Apply N Selected); dates read "Tue, Oct 27"; Get Help's workload links show only when they'd work. |
+| cloud agent: fixes1 | f158001 merge: habits, training, phases, delegation, Day Off, capture (D1.6) | Phase names carry their gloss; Add buttons never pale; one primary in Evening. 304 tests. |
+| cloud | dfa3f19 Todoist change titles use human dates; Training's Save | Follow-ups from the agents' reports. |
+| cloud agent: a11y | 696d879 merge: keyboard rows, ⋯ menus and ⓘ; sidebar hides at 900 px | Focus ring is an outline; `ItemAction` for rows with controls; WAI-ARIA menu button. |
+| cloud agent: insights | 9272ac3 merge: Insights waits for 3 check-ins; chart marks by keyboard; one stop label | ⓘ on Insights down from 7 to 2, citations kept. |
+| cloud agent: fixes2 | b0f234d merge: project status chip, glosses, Notes, Rules | Rules' ⓘ down from 10 to 1 (it lists every source); Notes has one primary. Its hover fix ended the `[[Maya]]` e2e flake. |
+| cloud | 3e7b987 follow-ups · 84103b7 rituals icon and copy | Check-in sheet shared with Insights; "From your notes" and "From last night" as meta; block titles carry their date. |
+| cloud agent: shutdown | 660367d merge: whole-row must-dos, one question per task, logged before "complete" | 309 tests; e2e 5/5 on the merged branch. |
 
 ## Tasks
 
 ### desktop
-- **D1** Finish the UI redesign. *Moved to cloud on Dec 13.* D1.1 Plan is done (9f14fb4). In flight as parallel
-  agents: Insights empty state, ⓘ and chart semantics, plus the Calendar stop label; Shutdown (six findings);
-  Change Sets page and Get Help; accessibility (Item, Menu, InfoTip, icon names) and the sidebar below 900px;
-  Habits, Training, Phases, Delegation, Day Off and capture labels; project status chip, Notes, Rules and the
-  Core/Maintain glosses. Then DESIGN.md (D1.7) and a fresh-context usability test (D1.8).
+- **D1** Finish the UI redesign. *Moved to cloud on Dec 13.* D1.1–D1.6 are merged (see the table). D1.7:
+  DESIGN.md has the new patterns (glosses, ⓘ only for sourced rules, one primary, detours, keyboard and focus)
+  and DECISIONS.md has a "Redesign pass" section. In flight: two follow-up agents and the usability test (D1.8).
 - **D2** Capture shortcut in Settings: a `captureShortcut` setting in `modules/app` (default `Control+Option+Space`);
   the shell re-registers it on `settings.changed` and falls back to `MARGIN_CAPTURE_SHORTCUT`; if macOS
   refuses the shortcut, the setting says so in one line.
@@ -86,7 +98,7 @@ If a task needs a file the other side owns, make the smallest change you can and
   (`tests/e2e/setup.ts`). Ask runs against a scripted Claude that only the dev daemon has
   (`POST /api/ai/dev/scripted`). **For desktop:** run `npm run e2e` once on the Mac with installed Chrome and
   note the result in DESKTOP.md.
-- **C4** *(in progress, with D1)* Design and accessibility pass on the redesign in Chromium: every screen in
+- **C4** *(in progress, with D1; the a11y agent's pass is merged)* Design and accessibility pass on the redesign in Chromium: every screen in
   light and dark, narrow and wide, Evening mode, keyboard only. Icon-only buttons must have names, and ⓘ and ⋯
   must work from the keyboard.
 - **C5** A Save as Template button on a project's Overview. The API already exists:

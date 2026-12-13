@@ -253,3 +253,65 @@ tooling; feature modules were built by parallel agents against written service/e
 - **Care shows the way to Get help with Claude on, too.** A message that reads like a crisis opened Get help in
   both cases, but only the Claude-off reply carried the flag that shows the Open Get Help banner in Ask. Now
   both do. The detector also catches "feels hopeless", which it missed.
+
+## Redesign pass (Dec 13 2026)
+
+Findings from the design review, fixed by parallel agents and merged into one branch.
+
+- **The SPEC's names stay, and every screen glosses them.** Stabilize, Recover and Rebuild, and Core,
+  Maintain, Pause and Drop, keep their names. Each picker option and each name shown on its own carries one
+  plain line, from one source: `statusGloss()` in `modules/projects/model.ts` and `PHASE_GLOSS` in
+  `modules/phases/glosses.ts`; the phases service returns `name` and `gloss`. Labels that described rather
+  than named became plain words ("Building", "Logged for you", "Responsibilities"); code and data keep the
+  old names. Core's line counts from the WIP limit setting ("Two at most" by default). "Gets your best hours"
+  fits SPEC loosely: nothing reserves particular hours for Core.
+- **An ⓘ holds a rule and its source, nothing else.** An explanation without a source is meta text or a
+  caption you can read without a click. One ⓘ can carry several citations (Insights' Sleep: Paruthi 2016 and
+  Wittmann 2006; Rules: one ⓘ naming every rule's source, with each rule's own reason in its Edit sheet). No
+  citation was removed.
+- **Over capacity, the Plan page names what to make optional.** First choice is the smallest single task
+  that covers the overage. Otherwise it takes tasks largest first, always using up lower priorities before
+  higher ones, and touches must-dos only if nothing else fits. Accepting turns the button into an
+  "Accepted 4:12 PM" tag.
+- **Dates in change titles read "Tue, Oct 27"** (`EEE, MMM d`), and calendar blocks add the time ("Block
+  “Essay” Mon, Nov 2, 4:00–5:00 PM"). Editable fields in a change keep the stored format.
+- **Reviewing changes is a detour.** Back, Apply and Discard return to the page that opened it; a follow-up
+  change set from the result opens next; a failure keeps you on the page with the error. There is one primary
+  button, Apply All or Apply N Selected, and a line says how many will be skipped.
+- **Add buttons are never disabled.** With nothing typed, a click puts the cursor in the field. A modal
+  sheet's primary waits until the form is complete, with a visible line saying what's missing ("Pick an
+  energy level to save.").
+- **Evening has one primary action:** Start Shutdown until the shutdown is logged, then Save as Task.
+- **Get Help shows a workload link only when it would work.** Triage Carried Tasks appears with a non-empty
+  triage queue, Work Late Tonight only when it's allowed. The Day Off check-in shows only on the off-day.
+- **Insights waits for 3 morning check-ins, counted over all time**, so a short range never hides the charts
+  again. Until then the page is one card with Check In, which opens the same sheet as Today. With the
+  check-in off there is no wait. The wait hides every section, stop and project data included.
+- **The calendar's week view labels the stop line once,** then only on a day whose stop differs. Every column
+  keeps its line, and screen readers hear each day's stop.
+- **A project's status chip is the control.** Core applies at once; Maintain, Pause and Drop open a sheet for
+  what they need (a maintenance line, a restart date, a confirmation). The menu enforces the server's rules:
+  the WIP limit (naming the projects already in Core), the add-back gate, school only Core or Maintain, and a
+  proposed project still trades. Status history stays in the Log tab.
+- **Notes has one primary, New Note.** Today's Note is an icon in the list footer and a link on the empty pane.
+- **Shutdown asks each question once.** A task answered earlier in the same shutdown (must-do, carried,
+  triaged, homework lane) sits under "Already planned" in step 5. A task left as is and due within 72 hours is
+  still asked about, per the no-uncovered-deadline rule. A task dropped or delegated in step 2 is never kept
+  as a must-do. The server and the screen share one rule, `modules/shutdown/cover.ts`.
+- **A next action stays required** (SPEC 4.2 step 2 and 4.4), but it's quicker to give. Focus starts in the
+  first empty field, and Return moves to the next one. "Use as Next Action" copies the line, and Carry
+  prefills the saved next action.
+- **"Shutdown complete" appears only after the server has logged it.** The last step is "Log the shutdown"
+  and lists what it will do. A stored ritual that still shows the old default label is upgraded; a label the
+  person wrote is kept.
+- **The focus ring is a 3 px outline at 80 % accent** (3:1 on white and on #262628), solid under Increase
+  Contrast. It's an outline because buttons and tiles carry their own box-shadow, which hid the old shadow
+  ring. Text fields keep a shadow ring.
+- **Nothing interactive nests.** An `Item` with `onClick` is one button (Return or Space; `role="link"` rows
+  open on Return). A row that holds its own controls wraps its title in `ItemAction`, a link or button whose
+  hit area stretches under the row's controls. ⋯ menus follow the WAI-ARIA menu button pattern. An ⓘ's text is
+  also its button's description. Escape closes an open menu or tip before the sheet under it.
+- **At 900 px and narrower the sidebar hides** behind a Sidebar button in the toolbar and opens over the
+  content. Choosing a place, Escape, the scrim or tabbing out closes it, and focus lands on the page title.
+- **Charts are named groups of named marks.** Each chart is one tab stop; the arrow keys, Home and End move
+  between days, weeks or projects and show each one's tooltip.

@@ -16,7 +16,9 @@ Settings at the foot. Everything else is a step, not a place: Plan, Focus, Shutd
 from the step tiles on Today. They, Day Off, Ask Claude, Say-No Scripts and Rules are listed under the sidebar's
 More section (folded by default, open while you're on one of them), in the Go menu and in ⌘K. A nav entry's
 `section` decides where it shows (`main`, `projects`, `secondary` or `more`), `group` folds pages into tabs, and
-`keywords` are extra words ⌘K matches ("end the day" finds Shutdown).
+`keywords` are extra words ⌘K matches ("end the day" finds Shutdown). At 900 px and narrower the sidebar
+hides behind a Sidebar button at the toolbar's leading edge and opens over the content; choosing a place
+closes it and puts focus on the page's title.
 
 **Settings.** Generated from each module's zod schema. Every field gets a Title Case name with
 `.meta({ title: 'Must-Dos per Day' })` and a one-line `.describe()`; fields people rarely change add
@@ -28,10 +30,24 @@ hides the fields it replaces with `settingsHide`, and puts the panel after the g
 (Check In → Plan → Focus → Shut Down, plus the weekly review when it's due), with the first open step ringed;
 then two columns: what to do (must-dos, homework, habits) and when (the schedule, notes for today, training).
 
-**Fewer words on screen.** Status lines are a few words. The why and its source sit behind an ⓘ (`InfoTip`;
-`<Section why=…>` and `<Banner why=…>` render one). A row shows its one likely action; the rest go in a ⋯ menu
-(`Menu`). Lists people rarely open start collapsed (`Disclosure`: paused projects, the habit library, features
-that are always on). Empty states say what to do next in one sentence.
+**Fewer words on screen.** Status lines are a few words. A rule's why and its source sit behind an ⓘ
+(`InfoTip`; `<Section why=…>` and `<Banner why=…>` render one). An ⓘ is only for a rule with a source: a plain
+explanation is meta text beside the title (`<Section meta=…>`) or a caption under it (`footer`), readable
+without a click. A row shows its one likely action; the rest go in a ⋯ menu (`Menu`). Lists people rarely open
+start collapsed (`Disclosure`: paused projects, the habit library, features that are always on). Empty states
+say what to do next in one sentence.
+
+**Names that need a gloss.** The SPEC's terms stay (Stabilize, Recover, Rebuild; Core, Maintain, Pause, Drop),
+and wherever one appears it carries the same plain line: in every picker option, and as meta or a subtitle when
+the name stands alone. The lines live in one place each (`statusGloss()`, `PHASE_GLOSS`), so screens agree.
+
+**One primary action.** Each screen has one primary button, and it moves when the moment changes (in Evening,
+Start Shutdown until the shutdown is logged, then Save as Task). An Add button is never disabled: with nothing
+typed, the click puts the cursor in the field. In a modal sheet the primary waits until the form is complete,
+and a visible line says what's missing.
+
+**Detours come back.** Screens opened from somewhere else to finish one thing (Review changes, Get Help) show
+"Back to <place>" in the toolbar, and finishing (Apply, Discard) returns there.
 
 **Lists that ask for a decision** (the Plan page is the model). A row is a checkbox, the title and one value
 (the estimate); everything else is in its ⋯ menu. Show the arithmetic behind a verdict on the screen ("Estimates
@@ -56,6 +72,13 @@ contrast ≥ 4.5:1 in both appearances; increased-contrast and reduced-transpare
 
 **Copy.** Direct, specific, sentence case; buttons and menu items in Title Case. No cheerleading, no guilt,
 no exclamation marks. Misses are data. Every core rule carries a one-line why with its source, behind ⓘ.
+
+**Keyboard and focus.** Everything works from the keyboard, and every control has a name. The focus ring is a
+3 px outline in the accent (solid under Increase Contrast); text fields keep their shadow ring. Nothing
+interactive nests: an `Item` with `onClick` is itself one button, and a row that holds controls (a checkbox, a
+⋯) wraps its title in `ItemAction`, whose hit area stretches under them. ⋯ menus open on Return, Space or ↓, move
+with the arrows, Home and End, and Escape returns to the ⋯. Escape closes the innermost thing first: a menu or
+tip, then the sheet. A chart is one tab stop whose arrow keys walk its named marks.
 
 **Motion.** Brief and functional (sheets rise 180 ms, toggles 180 ms); everything respects reduced motion.
 
