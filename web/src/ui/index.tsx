@@ -3,7 +3,8 @@
  * Vernacular: macOS System Settings (grouped inset lists), not a card grid.
  */
 import { icons, Check as CheckIcon, X, Info } from 'lucide-react';
-import { createContext, useContext, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type Ref, type KeyboardEvent as ReactKeyboardEvent, type ButtonHTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { Link } from 'wouter';
 export { toast } from './toast';
 
 type Btn = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'plain' | 'danger' | 'default'; size?: 'large' | 'small'; icon?: string; kbd?: string };
@@ -18,7 +19,7 @@ export function Button({ variant = 'default', size, icon, kbd, className = '', c
   );
 }
 
-export function IconButton({ icon, label, className = '', ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { icon: string; label: string }) {
+export function IconButton({ icon, label, className = '', ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { icon: string; label: string; ref?: Ref<HTMLButtonElement> }) {
   return (
     <button type="button" className={`btn icon ${className}`} aria-label={label} title={label} {...rest}>
       <Icon name={icon} size={16} />
@@ -71,13 +72,14 @@ const InTip = createContext(false);
 
 /**
  * The reason behind a rule, one click away instead of printed under every heading.
- * Native popover (light dismiss, Escape, top layer) anchored to its ⓘ button.
+ * Native popover (light dismiss, Escape, top layer) anchored to its ⓘ button. The tip's text is also the
+ * button's description, so a screen reader reads the reason on focus without opening it.
  */
 export function InfoTip({ children, label = 'Why?' }: { children: ReactNode; label?: string }) {
   const id = `tip-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
     <>
-      <button type="button" className="info-btn" popoverTarget={id} aria-label={label} title={label} style={{ anchorName: `--${id}` } as CSSProperties}
+      <button type="button" className="info-btn" popoverTarget={id} aria-label={label} aria-describedby={id} title={label} style={{ anchorName: `--${id}` } as CSSProperties}
         onClick={(e) => e.stopPropagation()}>
         <Info size={15} strokeWidth={2} aria-hidden="true" />
       </button>
@@ -95,17 +97,60 @@ export function HoursMinutes({ min }: { min: number }) {
 }
 
 export type MenuItem = { label: string; onSelect: () => void; danger?: boolean; disabled?: boolean };
-/** "⋯" pull-down for a row's less frequent actions: one level, light-dismiss, closes on choice. */
+/**
+ * "⋯" pull-down for a row's less frequent actions: one level, light-dismiss, closes on choice.
+ * Keyboard, as a WAI-ARIA menu button: Return, Space or ↓ opens it on the first item (↑ on the last);
+ * ↑ ↓ Home End move and skip disabled items; Escape closes it and returns to the ⋯; Tab closes it and moves on.
+ */
 export function Menu({ label, items }: { label: string; items: (MenuItem | false | null | undefined)[] }) {
   const id = `menu-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const ref = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const startAt = useRef<'first' | 'last'>('first');
+  const [open, setOpen] = useState(false);
+  const choices = () => [...(ref.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [])];
+  const focusEnd = (end: 'first' | 'last') => { const c = choices(); c[end === 'first' ? 0 : c.length - 1]?.focus(); };
+  useEffect(() => {
+    const pop = ref.current;
+    if (!pop) return;
+    const onToggle = (e: Event) => {
+      const now = (e as ToggleEvent).newState === 'open';
+      setOpen(now);
+      if (now) focusEnd(startAt.current);
+      startAt.current = 'first';
+    };
+    pop.addEventListener('toggle', onToggle);
+    return () => pop.removeEventListener('toggle', onToggle);
+  }, []);
+  const close = () => { ref.current?.hidePopover(); trigger.current?.focus(); };
+  const onTriggerKey = (e: ReactKeyboardEvent) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const end = e.key === 'ArrowUp' ? 'last' : 'first';
+    if (ref.current?.matches(':popover-open')) return focusEnd(end);
+    startAt.current = end;
+    ref.current?.showPopover();
+  };
+  const onMenuKey = (e: ReactKeyboardEvent) => {
+    const c = choices();
+    const at = c.indexOf(document.activeElement as HTMLButtonElement);
+    const go = (i: number) => { e.preventDefault(); c[(i + c.length) % c.length]?.focus(); };
+    if (e.key === 'ArrowDown') go(at + 1);
+    else if (e.key === 'ArrowUp') go(at < 0 ? -1 : at - 1);
+    else if (e.key === 'Home') go(0);
+    else if (e.key === 'End') go(-1);
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    else if (e.key === 'Tab') close(); // the browser then moves focus on from the ⋯
+  };
   return (
     <>
-      <IconButton icon="Ellipsis" label={label} aria-haspopup="menu" popoverTarget={id} style={{ anchorName: `--${id}` } as CSSProperties} onClick={(e) => e.stopPropagation()} />
-      <div id={id} ref={ref} popover="auto" role="menu" aria-label={label} className="menu-pop" style={{ positionAnchor: `--${id}` } as CSSProperties}>
+      <IconButton ref={trigger} icon="Ellipsis" label={label} aria-haspopup="menu" aria-expanded={open} aria-controls={id} popoverTarget={id}
+        style={{ anchorName: `--${id}` } as CSSProperties} onClick={(e) => e.stopPropagation()} onKeyDown={onTriggerKey} />
+      <div id={id} ref={ref} popover="auto" role="menu" aria-label={label} className="menu-pop" style={{ positionAnchor: `--${id}` } as CSSProperties}
+        onKeyDown={onMenuKey}>
         {items.map((it) => it && (
-          <button key={it.label} type="button" role="menuitem" className={it.danger ? 'danger' : undefined} disabled={it.disabled}
-            onClick={(e) => { e.stopPropagation(); ref.current?.hidePopover(); it.onSelect(); }}>{it.label}</button>
+          <button key={it.label} type="button" role="menuitem" tabIndex={-1} className={it.danger ? 'danger' : undefined} disabled={it.disabled}
+            onClick={(e) => { e.stopPropagation(); close(); it.onSelect(); }}>{it.label}</button>
         ))}
       </div>
     </>
@@ -159,12 +204,39 @@ export function Disclosure({ title, count, defaultOpen = false, children }: { ti
 export function Group({ children, pad, className = '' }: { children: ReactNode; pad?: boolean; className?: string }) {
   return <div className={`group ${pad ? 'pad' : ''} ${className}`}>{children}</div>;
 }
-export function Item({ children, onClick, className = '', ...rest }: { children: ReactNode; onClick?: () => void; className?: string } & Record<string, any>) {
+const CONTROLS = 'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
+/**
+ * A row in a Group. With `onClick`, the whole row is one button: it takes focus, and Return or Space opens it
+ * (a row given role="link" opens on Return only). That only works when nothing inside is interactive. A row that
+ * also holds controls (a checkbox, a ⋯ menu) leaves `onClick` off and wraps its title in `ItemAction` instead.
+ */
+export function Item({ children, onClick, className = '', role, tabIndex, onKeyDown, ...rest }: { children: ReactNode; onClick?: () => void; className?: string } & Record<string, any>) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (import.meta.env.DEV && onClick && ref.current?.querySelector(CONTROLS)) console.warn('Item: a row with onClick holds its own controls, so it can’t be a button. Use ItemAction for its main action.', ref.current);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const as = role ?? (onClick ? 'button' : undefined);
+  const onKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    onKeyDown?.(e);
+    if (!onClick || e.defaultPrevented || e.target !== e.currentTarget || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Enter' || (e.key === ' ' && as !== 'link')) { e.preventDefault(); onClick(); }
+  };
   return (
-    <div className={`item ${onClick ? 'clickable' : ''} ${className}`} onClick={onClick} {...rest}>
+    <div ref={ref} className={`item ${onClick ? 'clickable' : ''} ${className}`} onClick={onClick} role={as} tabIndex={tabIndex ?? (onClick ? 0 : undefined)}
+      onKeyDown={onClick || onKeyDown ? onKey : undefined} {...rest}>
       {children}
     </div>
   );
+}
+/**
+ * The main action of a row that also holds its own controls: a link (`href`) or a button (`onClick`) around the
+ * row's title. Its hit area stretches over the whole row and the row's controls sit above it, so the row is one
+ * click target without a button inside a button. A button's content should be text and spans.
+ */
+export function ItemAction({ href, onClick, className = '', children, ...rest }: { href?: string; onClick?: () => void; className?: string; children: ReactNode } & Record<string, any>) {
+  const cls = `item-action ${className}`;
+  if (href) return <Link href={href} className={cls} {...rest}>{children}</Link>;
+  return <button type="button" className={cls} onClick={onClick} {...rest}>{children}</button>;
 }
 export function Empty({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return <div className="empty">{children}{action && <div>{action}</div>}</div>;
@@ -195,7 +267,8 @@ export function Sheet({ open, onClose, title, subtitle, children, footer, wide }
     const prev = document.activeElement as HTMLElement | null;
     const first = ref.current?.querySelector<HTMLElement>('input, textarea, select, button:not(.btn.icon)');
     first?.focus();
-    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
+    // Escape closes an open ⋯ menu or ⓘ first; the next one closes the sheet.
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector(':popover-open')) { e.stopPropagation(); onClose(); } };
     window.addEventListener('keydown', h, true);
     return () => { window.removeEventListener('keydown', h, true); prev?.focus?.(); };
   }, [open, onClose]);

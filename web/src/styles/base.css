@@ -24,8 +24,9 @@ a { color: var(--accent-text); text-decoration: none; }
 a:hover { text-decoration: underline; }
 button { font: inherit; color: inherit; }
 :focus { outline: none; }
-:focus-visible { box-shadow: var(--focus-ring); border-radius: var(--r-control); }
-/* Headings focused in code (a new step) are announced, not ringed */
+/* An outline, not a shadow: buttons, tiles and segments carry their own box-shadow, which used to hide the ring */
+:focus-visible { outline: 3px solid var(--focus-color); outline-offset: 1px; border-radius: var(--r-control); }
+/* Headings focused in code (a new step, a new page) are announced, not ringed */
 [tabindex='-1']:focus-visible { box-shadow: none; outline: none; }
 ::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
 ::placeholder { color: var(--ink-3); }
@@ -93,6 +94,22 @@ button { font: inherit; color: inherit; }
 .side-toggle { border: 0; background: none; width: 100%; text-align: left; cursor: default; }
 .side-toggle svg { color: var(--ink-2); }
 .side-foot { display: flex; flex-direction: column; gap: 2px; padding-top: var(--s2); border-top: 0.5px solid var(--line); -webkit-app-region: no-drag; }
+.sidebar nav :focus-visible { outline-offset: -3px; } /* the scrolling list would clip a ring drawn outside */
+
+/* Narrow windows (900 px and less): the sidebar hides behind the Sidebar button in the toolbar and opens over the
+   content, like a macOS sidebar that auto-hides. Escape, a click outside or choosing a place closes it. */
+.app.collapsed { grid-template-columns: minmax(0, 1fr); }
+.app.collapsed .toolbar { padding-left: 84px; } /* room for the traffic lights */
+.app.collapsed .sidebar {
+  position: fixed; top: 0; bottom: 0; left: 0; z-index: 40; width: var(--sidebar-w, 212px);
+  background: var(--bg-sidebar); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: 0 0 0 0.5px var(--line-strong), 0 12px 40px rgba(0, 0, 0, 0.18);
+  visibility: hidden; transform: translateX(-100%);
+  transition: transform 0.2s var(--ease), visibility 0.2s;
+}
+.app.collapsed.nav-open .sidebar { visibility: visible; transform: none; transition: transform 0.2s var(--ease); } /* focusable at once */
+.side-hide { position: absolute; top: 10px; left: 84px; -webkit-app-region: no-drag; }
+.side-scrim { position: fixed; inset: 0; z-index: 39; background: rgba(0, 0, 0, 0.12); -webkit-app-region: no-drag; animation: fade 0.14s var(--ease); }
 
 .main { display: flex; flex-direction: column; min-width: 0; background: var(--bg-content); height: 100%; overflow: hidden; }
 .toolbar {
@@ -166,6 +183,7 @@ button { font: inherit; color: inherit; }
 }
 .textarea { height: auto; padding: 8px 10px; line-height: 1.5; resize: vertical; }
 .input:focus, .select:focus, .textarea:focus { box-shadow: var(--focus-ring), inset 0 0 0 1px var(--accent); }
+.input:focus-visible, .select:focus-visible, .textarea:focus-visible { outline: none; } /* ringed by the shadow above */
 .input.bare { background: transparent; box-shadow: none; padding: 0; height: auto; }
 .input.bare:focus { box-shadow: none; }
 .select { padding-right: 6px; }
@@ -218,7 +236,6 @@ input[type='checkbox'] { accent-color: var(--accent); width: 15px; height: 15px;
 .disclosure { display: flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0 var(--s1) var(--s3); font: 650 var(--t-title2) / 1.2 var(--font-display); color: var(--ink); border-radius: var(--r-control); }
 .disclosure svg { color: var(--ink-2); }
 .disclosure .muted { font: 400 var(--t-callout) / 1 var(--font); margin-left: 2px; }
-.disclosure:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .menu-pop {
   inset: auto; margin: 4px 0 0; position-area: bottom span-left; position-try-fallbacks: flip-block, flip-inline;
   min-width: 190px; padding: 5px; border: 0; border-radius: 10px;
@@ -246,6 +263,15 @@ input[type='checkbox'] { accent-color: var(--accent); width: 15px; height: 15px;
 .item + .item::before { content: ''; position: absolute; top: 0; left: var(--s4); right: 0; border-top: 0.5px solid var(--line); }
 .item.indent + .item.indent::before { left: 50px; }
 .item.clickable:hover { background: var(--bg-hover); }
+.item:focus-visible { outline-offset: -3px; border-radius: var(--r-group); } /* inside the row: the group clips the rest */
+/* ItemAction: the row's main link or button, whose hit area covers the row; the row's own controls sit above it */
+.item-action { flex: 1; min-width: 0; display: block; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: default; -webkit-app-region: no-drag; }
+.item-action:hover { text-decoration: none; }
+.item-action::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-group); }
+.item-action:focus-visible { outline: none; }
+.item-action:focus-visible::after { outline: 3px solid var(--focus-color); outline-offset: -3px; }
+.item:has(.item-action):hover { background: var(--bg-hover); }
+.item:has(.item-action) :is(a[href], button, input, select, textarea, summary, label, [tabindex]):not(.item-action) { position: relative; z-index: 1; }
 .item .title { flex: 1; min-width: 0; }
 .item .meta { color: var(--ink-2); font-size: var(--t-callout); white-space: nowrap; }
 .item .sub { color: var(--ink-2); font-size: var(--t-callout); margin-top: 2px; }

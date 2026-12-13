@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useApi } from './query';
 import { serverNow, setServerOffset } from './format';
 import type { DayState } from '@modules/day/manifest';
@@ -25,6 +25,16 @@ export function useDay() {
 }
 export function useSettings<T = any>(module: string) {
   return useApi<T>(`/api/settings/${module}`);
+}
+
+/** Whether a CSS media query matches, updated as the window resizes. */
+export function useMedia(query: string) {
+  const subscribe = useCallback((cb: () => void) => {
+    const m = matchMedia(query);
+    m.addEventListener('change', cb);
+    return () => m.removeEventListener('change', cb);
+  }, [query]);
+  return useSyncExternalStore(subscribe, () => matchMedia(query).matches);
 }
 
 /** Re-render every `ms` (for countdowns). */

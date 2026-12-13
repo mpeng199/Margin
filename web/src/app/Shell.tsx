@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type FocusEvent, type MouseEvent } from 'react';
 import { Link, Route, Switch, useLocation, Redirect } from 'wouter';
-import { Icon, Button } from '../ui';
-import { useModules, useDay, useHotkey, isTyping } from '../lib/hooks';
+import { Icon, Button, IconButton } from '../ui';
+import { useModules, useDay, useHotkey, isTyping, useMedia } from '../lib/hooks';
 import { webModules } from '../lib/webModule';
 import { useAction, useApi } from '../lib/query';
 import { fmtTime } from '../lib/format';
@@ -13,7 +13,11 @@ import { ChangeSetsPage, ChangeSetPage } from './ChangeSets';
 import { SettingsPage } from './Settings';
 import { WidgetSlot } from './WidgetSlot';
 import { CapturePanel } from './CapturePanel';
-import { useNav, sidebarItems, isAt } from './nav';
+import { useNav, sidebarItems, isAt, SidebarContext, SIDEBAR_TOGGLE_ID } from './nav';
+
+/** After choosing a place from the sidebar overlay, focus lands on the new page's title. */
+const focusPageTitle = () => document.querySelector<HTMLElement>('.main .page-head h1, .main .toolbar h1:not([aria-hidden="true"])')?.focus();
+const focusSidebarToggle = () => document.getElementById(SIDEBAR_TOGGLE_ID)?.focus();
 
 export function Shell() {
   const modules = useModules();
@@ -22,6 +26,25 @@ export function Shell() {
   const mode = day.data?.mode ?? 'day';
   const workAllowed = day.data?.workAllowed ?? true;
   const onboarded = useOnboarded();
+  // At 900 px and less the sidebar hides behind the toolbar's Sidebar button and opens over the content.
+  const narrow = useMedia('(max-width: 900px)');
+  const [navOpen, setNavOpen] = useState(false);
+  const sidebar = useMemo(() => ({ collapsed: narrow, open: narrow && navOpen, setOpen: setNavOpen }), [narrow, navOpen]);
+  useEffect(() => setNavOpen(false), [loc, narrow]); // choosing a place, ⌘1…⌘9 or a wider window closes it
+  useEffect(() => {
+    if (!sidebar.open) return;
+    // Opening moves focus to the current place; Escape closes and returns focus to the Sidebar button.
+    const side = document.getElementById('app-sidebar');
+    (side?.querySelector<HTMLElement>('[aria-current="page"]') ?? side?.querySelector<HTMLElement>('nav a[href]'))?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || document.querySelector(':popover-open')) return;
+      e.preventDefault();
+      setNavOpen(false);
+      focusSidebarToggle();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sidebar.open]);
 
   useEffect(() => {
     document.documentElement.dataset.mode = mode === 'evening' && !day.data?.unlockedUntil ? 'evening' : mode;
@@ -65,42 +88,63 @@ export function Shell() {
   const locked = !workAllowed;
   const isWork = (path: string) => workPaths.has(path) || routes.some((r) => r.work && matchPath(r.path, path));
   const fullscreen = loc.startsWith('/onboarding');
+  const hasSidebar = !evening && !fullscreen;
+  const collapsed = hasSidebar && narrow;
+  const closeNav = () => { setNavOpen(false); focusSidebarToggle(); };
+  // In the overlay: a place closes it and focus moves to that page; Search closes it for the palette.
+  const onSideClick = (e: MouseEvent) => {
+    if (!collapsed) return;
+    const t = e.target as HTMLElement;
+    if (t.closest('a[href]')) { setNavOpen(false); requestAnimationFrame(focusPageTitle); }
+    else if (t.closest('.side-search')) setNavOpen(false);
+  };
+  // Tabbing out of the overlay closes it, as clicking outside does.
+  const onSideBlur = (e: FocusEvent) => {
+    const to = e.relatedTarget as Node | null;
+    if (collapsed && to && !e.currentTarget.contains(to)) setNavOpen(false);
+  };
 
   return (
-    <div className={`app ${evening || fullscreen ? 'no-sidebar' : ''}`}>
-      {!evening && !fullscreen ? (
-        <aside className="sidebar" aria-label="Sidebar">
-          <button type="button" className="side-search" onClick={openPalette}><Icon name="Search" size={14} /><span>Search</span><span className="kbd">⌘K</span></button>
-          <nav>
-            {sidebarItems(nav).map((n) => <NavItem key={n.id} n={n} locked={locked && !!n.work} current={n.paths.some((p) => isAt(loc, p))} />)}
-            <MoreItems items={nav.filter((n) => n.section === 'more')} loc={loc} locked={locked} />
-          </nav>
-          <div className="side-foot">
-            {navSecondary.map((n) => <NavItem key={n.id} n={n} locked={locked && !!n.work} current={isAt(loc, n.path)} />)}
-            <NavItem n={{ path: '/settings', icon: 'Settings', label: 'Settings' }} locked={false} current={isAt(loc, '/settings')} />
-          </div>
-        </aside>
-      ) : <div />}
-      {evening && !loc.startsWith('/help') && !loc.startsWith('/settings') && !loc.startsWith('/shutdown') ? (
-        <EveningView />
-      ) : locked && isWork(loc) ? (
-        <StopGate mode={mode} />
-      ) : (
-        <Switch>
-          <Route path="/changes" component={ChangeSetsPage} />
-          <Route path="/changes/:id">{(p) => <ChangeSetPage id={p.id} />}</Route>
-          <Route path="/settings">{() => <SettingsPage />}</Route>
-          <Route path="/settings/:module">{(p) => <SettingsPage module={p.module} />}</Route>
-          {routes.map((r) => <Route key={r.path} path={r.path} component={r.component} />)}
-          <Route path="/"><Redirect to={mode === 'offday' ? '/offday' : '/today'} /></Route>
-          <Route><Page title="Not found"><p className="muted">Nothing lives at {loc}.</p></Page></Route>
-        </Switch>
-      )}
-      <Palette nav={nav} />
-      <CaptureSheet />
-    </div>
+    <SidebarContext.Provider value={hasSidebar ? sidebar : NO_SIDEBAR}>
+      <div className={`app ${hasSidebar ? '' : 'no-sidebar'} ${collapsed ? 'collapsed' : ''} ${sidebar.open ? 'nav-open' : ''}`}>
+        {hasSidebar ? (
+          <aside id="app-sidebar" className="sidebar" aria-label="Sidebar" onClick={onSideClick} onBlur={onSideBlur}>
+            {collapsed && <IconButton className="side-hide" icon="PanelLeft" label="Sidebar" title="Hide Sidebar" aria-expanded={sidebar.open} aria-controls="app-sidebar" onClick={closeNav} />}
+            <button type="button" className="side-search" onClick={openPalette}><Icon name="Search" size={14} /><span>Search</span><span className="kbd">⌘K</span></button>
+            <nav>
+              {sidebarItems(nav).map((n) => <NavItem key={n.id} n={n} locked={locked && !!n.work} current={n.paths.some((p) => isAt(loc, p))} />)}
+              <MoreItems items={nav.filter((n) => n.section === 'more')} loc={loc} locked={locked} />
+            </nav>
+            <div className="side-foot">
+              {navSecondary.map((n) => <NavItem key={n.id} n={n} locked={locked && !!n.work} current={isAt(loc, n.path)} />)}
+              <NavItem n={{ path: '/settings', icon: 'Settings', label: 'Settings' }} locked={false} current={isAt(loc, '/settings')} />
+            </div>
+          </aside>
+        ) : <div />}
+        {sidebar.open && collapsed && <div className="side-scrim" onClick={closeNav} />}
+        {evening && !loc.startsWith('/help') && !loc.startsWith('/settings') && !loc.startsWith('/shutdown') ? (
+          <EveningView />
+        ) : locked && isWork(loc) ? (
+          <StopGate mode={mode} />
+        ) : (
+          <Switch>
+            <Route path="/changes" component={ChangeSetsPage} />
+            <Route path="/changes/:id">{(p) => <ChangeSetPage id={p.id} />}</Route>
+            <Route path="/settings">{() => <SettingsPage />}</Route>
+            <Route path="/settings/:module">{(p) => <SettingsPage module={p.module} />}</Route>
+            {routes.map((r) => <Route key={r.path} path={r.path} component={r.component} />)}
+            <Route path="/"><Redirect to={mode === 'offday' ? '/offday' : '/today'} /></Route>
+            <Route><Page title="Not found"><p className="muted">Nothing lives at {loc}.</p></Page></Route>
+          </Switch>
+        )}
+        <Palette nav={nav} />
+        <CaptureSheet />
+      </div>
+    </SidebarContext.Provider>
   );
 }
+
+const NO_SIDEBAR = { collapsed: false, open: false, setOpen: () => {} };
 
 /** Pages that aren't one of the five places, folded under More. It opens by itself while you're on one of them. */
 function MoreItems({ items, loc, locked }: { items: { id: string; path: string; icon: string; label: string; work?: boolean }[]; loc: string; locked: boolean }) {
