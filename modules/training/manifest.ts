@@ -144,7 +144,8 @@ export function createTrainingService(ctx: Ctx) {
       const rest = svc.rest(date);
       const sleepMin = ctx.maybe<any>('checkin')?.entry(date)?.sleepMin ?? null;
       const lighter = sleepMin != null && sleepMin < SHORT_SLEEP_MIN;
-      const stabilize = ctx.maybe<any>('phases')?.current().phase === 'stabilize';
+      const phase = ctx.maybe<any>('phases')?.current() as { phase: string; name: string; gloss: string } | undefined;
+      const stabilize = phase?.phase === 'stabilize';
       const week = svc.sessions(rest.weekStart, addDays(rest.weekStart, 6));
       const rhr = svc.rhr(8);
       const prior = rhr.slice(-5, -1);
@@ -156,7 +157,9 @@ export function createTrainingService(ctx: Ctx) {
         },
         deload: {
           active: stabilize,
-          note: stabilize ? 'Stabilize phase: cut volume by about a third and keep the weights the same. Recovery comes first.' : null,
+          // Shown after the phase's name and gloss: “Stabilize. Weeks 1–2: … In training, that means a deload: …”
+          phase: stabilize ? { name: phase!.name, gloss: phase!.gloss } : null,
+          note: stabilize ? 'In training, that means a deload: cut volume by about a third and keep the weights the same.' : null,
         },
         warnings: svc.warnings(date),
         rhr: { weeks: rhr, thisWeek: rhr.find((r) => r.week === rest.weekStart)?.bpm ?? null, avg: prior.length >= 2 ? Math.round(mean(prior.map((r) => r.bpm))) : null },

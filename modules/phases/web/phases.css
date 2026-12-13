@@ -1,5 +1,6 @@
-/* phases — a quiet chip beside the date; the rules open from ⓘ. */
+/* phases — a quiet chip beside the date, the phase in plain words after it; the rules open from ⓘ. */
 .phase-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 4px 0 12px; border-radius: var(--r-pill); background: var(--bg-inset); font-size: var(--t-callout); color: var(--ink-2); }
 .phase-chip strong { color: var(--ink); font-weight: 600; }
+.phase-gloss { font-size: var(--t-callout); color: var(--ink-2); }
 .phase-rules { margin: 0; padding-left: var(--s4); display: flex; flex-direction: column; gap: 4px; }
 .phase-rules + p { margin: var(--s2) 0 0; }

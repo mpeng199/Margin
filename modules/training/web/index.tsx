@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useLocation } from 'wouter';
 import { DateTime } from 'luxon';
 import { defineWebModule } from '@web/lib/module';
 import { Page } from '@web/app/Page';
 import { useApi, useAction } from '@web/lib/query';
 import { fmtDay, fmtDur } from '@web/lib/format';
-import { Section, Group, Item, Button, IconButton, Input, Select, TextArea, Field, Segmented, Sheet, Tag, Empty, Banner, Toggle, Why, Icon } from '@web/ui';
+import { Section, Group, Item, Button, IconButton, Input, Select, TextArea, Field, Segmented, Sheet, Tag, Empty, Banner, Toggle, Why, Icon, toast } from '@web/ui';
 import type { Lift, Sign, TrainingSession } from '../manifest';
 import './training.css';
 
@@ -13,7 +13,7 @@ interface Overview {
   date: string;
   rest: { weekStart: string; days: { date: string; trained: boolean; future: boolean }[]; restDays: number; offDay: string; offDayTrained: boolean; message: string | null };
   today: { sleepMin: number | null; lighter: boolean; message: string | null };
-  deload: { active: boolean; note: string | null };
+  deload: { active: boolean; phase: { name: string; gloss: string } | null; note: string | null };
   warnings: { signs: Sign[]; suggest: boolean };
   rhr: { weeks: { week: string; bpm: number }[]; thisWeek: number | null; avg: number | null };
   week: { sessions: number; minutes: number };
@@ -29,6 +29,12 @@ const SIGNS: { id: Sign['id']; label: string; rule: string }[] = [
 ];
 const SOURCE = 'Meeusen 2013';
 
+/** “Stabilize. Weeks 1–2: hold the stop, sleep first, nothing new. In training, that means a deload: …” */
+function Deload({ d }: { d: Overview['deload'] }) {
+  if (!d.note) return null;
+  return <>{d.phase && <><strong>{d.phase.name}.</strong> {d.phase.gloss} </>}{d.note}</>;
+}
+
 function Notes({ o, compact }: { o: Overview; compact?: boolean }) {
   return (
     <>
@@ -38,7 +44,7 @@ function Notes({ o, compact }: { o: Overview; compact?: boolean }) {
         </Banner>
       )}
       {o.today.message && <Banner icon="BedDouble" why="Teens need 8 to 10 hours; sleep isn’t traded for training (AASM 2016).">{o.today.message}</Banner>}
-      {o.deload.note && <Banner icon="Gauge">{o.deload.note}</Banner>}
+      {o.deload.note && <Banner icon="Gauge"><Deload d={o.deload} /></Banner>}
     </>
   );
 }
@@ -135,7 +141,15 @@ function RhrRow({ o }: { o: Overview }) {
 function TrainingPage() {
   const q = useApi<Overview>('/api/training/overview');
   const [log, setLog] = useState(false);
-  const remove = useAction<{ id: string }>('del', (b) => `/api/training/sessions/${b.id}`);
+  // One click removes; the toast's Undo logs the same session again.
+  const restore = useAction<Omit<TrainingSession, 'id'>>('post', '/api/training/sessions', () => toast('Session restored.'));
+  const remove = useAction<TrainingSession>('del', (s) => `/api/training/sessions/${s.id}`);
+  const removeSession = (s: TrainingSession) => remove.mutate(s, {
+    onSuccess: () => {
+      const { id: _removed, ...again } = s;
+      toast(`Removed ${KIND[s.kind]} on ${fmtDay(s.date)}.`, { label: 'Undo', run: () => restore.mutate(again) });
+    },
+  });
   const o = q.data;
   if (!o) return <Page title="Training" width="narrow"><div /></Page>;
   const live = new Set(o.warnings.signs.map((s) => s.id));
@@ -188,7 +202,7 @@ function TrainingPage() {
                 <div className="row"><span>{KIND[s.kind]}</span>{s.dreaded && <Tag>Dreaded</Tag>}</div>
                 <div className="sub">{fmtDay(s.date)} · {fmtDur(s.minutes)} · effort {s.rpe}{s.soreness != null ? ` · soreness ${s.soreness}` : ''}{s.lifts.length ? ` · ${s.lifts.map((l) => `${l.name} ${l.weight || 'BW'}×${l.reps}`).join(', ')}` : ''}</div>
               </div>
-              <IconButton icon="Trash2" label={`Remove ${KIND[s.kind]} on ${fmtDay(s.date)}`} onClick={() => remove.mutate({ id: s.id })} />
+              <Button variant="plain" aria-label={`Remove ${KIND[s.kind]} on ${fmtDay(s.date)}`} disabled={remove.isPending} onClick={() => removeSession(s)}>Remove</Button>
             </Item>
           )) : <Empty action={<Button onClick={() => setLog(true)}>Log Session</Button>}>No sessions in the last three weeks.</Empty>}
         </Group>
@@ -204,16 +218,15 @@ function TodayWidget() {
   const [, navigate] = useLocation();
   const o = q.data;
   if (!o) return null;
-  const lines = [
-    o.warnings.suggest ? 'Two or more warning signs this week. Consider a deload or a rest day.' : null,
-    o.today.message,
-    o.deload.note,
-    o.rest.message && o.rest.restDays === 0 && !o.rest.offDayTrained ? o.rest.message : null,
-  ].filter((x): x is string => !!x);
+  const lines: { key: string; text: ReactNode }[] = [];
+  if (o.warnings.suggest) lines.push({ key: 'signs', text: 'Two or more warning signs this week. Consider a deload or a rest day.' });
+  if (o.today.message) lines.push({ key: 'sleep', text: o.today.message });
+  if (o.deload.note) lines.push({ key: 'deload', text: <Deload d={o.deload} /> });
+  if (o.rest.message && o.rest.restDays === 0 && !o.rest.offDayTrained) lines.push({ key: 'rest', text: o.rest.message });
   if (!lines.length) return null;
   return (
     <Section title="Training" why={<Why source={SOURCE}>Rest is part of the plan.</Why>} end={<Button variant="plain" onClick={() => navigate('/training')}>Open</Button>}>
-      <Group pad>{lines.map((l) => <p key={l} className="small" style={{ margin: '0 0 6px' }}>{l}</p>)}</Group>
+      <Group pad>{lines.map((l) => <p key={l.key} className="small" style={{ margin: '0 0 6px' }}>{l.text}</p>)}</Group>
     </Section>
   );
 }

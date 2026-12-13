@@ -104,7 +104,7 @@ test('onboarding → daily loop → evening → morning → weekly review → pr
   // Evening mode: capture lands in tomorrow's inbox
   await expect(page.getByText(/until lights-out/)).toBeVisible();
   await page.getByLabel('Capture for tomorrow').fill('Buy poster board');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save as Task', exact: true }).click();
   await expect(page.getByText(/tomorrow/i).first()).toBeVisible();
   // Work views are gated
   await page.goto('/calendar');

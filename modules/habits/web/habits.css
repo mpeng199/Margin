@@ -5,7 +5,7 @@
 .habits-dot[data-s='rest'] { background: var(--line-strong); transform: scale(0.5); }
 .habits-dot[data-s='pending'] { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .habits-dot[data-s='before'] { visibility: hidden; }
-.habits-stats { display: flex; gap: var(--s4); color: var(--ink-2); font-size: var(--t-callout); white-space: nowrap; }
+.habits-stats { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; color: var(--ink-2); font-size: var(--t-callout); white-space: nowrap; }
 .habits-stats b { color: var(--ink); font-weight: 600; }
 .habits-stepper { display: inline-flex; align-items: center; gap: var(--s2); }
 .habits-stepper .num { min-width: 52px; text-align: center; font-size: var(--t-body); }

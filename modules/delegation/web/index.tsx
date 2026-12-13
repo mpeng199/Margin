@@ -45,13 +45,13 @@ function FunctionSheet({ projectId, fn, onClose }: { projectId: string; fn?: Del
     if (await run(() => (fn ? api.patch(`/api/delegation/functions/${fn.id}`, body) : api.post('/api/delegation/functions', { projectId, ...body })))) onClose();
   };
   return (
-    <Sheet open onClose={onClose} wide title={fn ? 'Edit Function' : 'New Function'} subtitle="A function is a piece of this project that one person owns."
+    <Sheet open onClose={onClose} wide title={fn ? 'Edit Responsibility' : 'New Responsibility'} subtitle="A responsibility is a piece of this project that one person owns."
       footer={<>
         {fn && <div className="left"><Button disabled={busy} onClick={async () => { if (!sure) return setSure(true); if (await run(() => api.del(`/api/delegation/functions/${fn.id}`))) onClose(); }}>{sure ? 'Remove With Its Notes' : 'Remove…'}</Button></div>}
-        <Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={busy || !name.trim()} onClick={save}>{fn ? 'Save' : 'Add Function'}</Button></>}>
+        <Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={busy || !name.trim()} onClick={save}>{fn ? 'Save' : 'Add Responsibility'}</Button></>}>
       <div className="stack">
         <div className="form-grid">
-          <Field label="Function"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Intake and reviewers" /></Field>
+          <Field label="Responsibility"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Intake and reviewers" /></Field>
           <Field label="Owner" hint="Leave empty if nobody owns it yet."><Input value={owner} onChange={(e) => setOwner(e.target.value)} placeholder="Name" /></Field>
         </div>
         <Field label="Decision rights" hint="What the owner can decide without asking you."><TextArea rows={2} value={rights} onChange={(e) => setRights(e.target.value)} /></Field>
@@ -100,7 +100,7 @@ function WaitingSheet({ projectId, item, fns, onClose }: { projectId: string; it
           <Field label="From whom"><Input value={who} onChange={(e) => setWho(e.target.value)} /></Field>
           <Field label="Expected by"><Input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
         </div>
-        {fns.length > 0 && <Field label="Function"><Select value={fnId} onChange={(e) => setFnId(e.target.value)}><option value="">None</option>{fns.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select></Field>}
+        {fns.length > 0 && <Field label="Responsibility"><Select value={fnId} onChange={(e) => setFnId(e.target.value)}><option value="">None</option>{fns.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select></Field>}
         <Err error={error} />
       </div>
     </Sheet>
@@ -115,11 +115,11 @@ export function People({ projectId }: { projectId: string }) {
   const [sheet, setSheet] = useState<null | { t: 'fn'; fn?: DelegatedFunction } | { t: 'checkin'; fn: DelegatedFunction } | { t: 'wait'; item?: WaitingItem }>(null);
   const today = todayISO();
   const list = fns.data ?? [];
-  const name = (id: string) => list.find((f) => f.id === id)?.name ?? 'Removed function';
+  const name = (id: string) => list.find((f) => f.id === id)?.name ?? 'Removed responsibility';
   const done = async (w: WaitingItem) => { try { await api.patch(`/api/delegation/waiting/${w.id}`, { done: true }); void queryClient.invalidateQueries(); } catch (e: any) { toast(e.message); } };
   return (
     <>
-      <Section title="Functions" why="One owner, written decision rights, and a written good-enough per function." end={<Button icon="Plus" onClick={() => setSheet({ t: 'fn' })}>Add Function</Button>}>
+      <Section title="Responsibilities" why="One owner, written decision rights, and a written good-enough per responsibility." end={<Button icon="Plus" onClick={() => setSheet({ t: 'fn' })}>Add Responsibility</Button>}>
         <Group>
           {list.length ? list.map((f) => {
             const late = f.owner && f.nextCheckin < today ? daysBetween(f.nextCheckin, today) : 0;
@@ -137,7 +137,7 @@ export function People({ projectId }: { projectId: string }) {
                 <IconButton icon="Pencil" label={`Edit ${f.name}`} onClick={() => setSheet({ t: 'fn', fn: f })} />
               </Item>
             );
-          }) : <Empty action={<Button onClick={() => setSheet({ t: 'fn' })}>Add Function</Button>}>No functions yet. Split the project into pieces someone else can own.</Empty>}
+          }) : <Empty action={<Button onClick={() => setSheet({ t: 'fn' })}>Add Responsibility</Button>}>No responsibilities yet. Split the project into pieces someone else can own.</Empty>}
         </Group>
       </Section>
 

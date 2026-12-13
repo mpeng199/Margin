@@ -25,7 +25,7 @@ export function CapturePanel() {
       <Icon name="Plus" size={18} />
       <input autoFocus className="input bare" value={text} placeholder="Capture to Todoist…" aria-label="Capture to Todoist"
         onChange={(e) => { setText(e.target.value); setMsg(null); }} onKeyDown={(e) => { if (e.key === 'Enter') void submit(brain && (e.metaKey || e.ctrlKey)); }} />
-      <div className="capture-hint">{msg ?? `Return to save · ${brain ? '⌘Return for a note · ' : ''}Esc to close · dates, #project, @label, p1 work`}</div>
+      <div className="capture-hint">{msg ?? `Return saves a task · ${brain ? '⌘Return saves a note · ' : ''}Esc to close · dates, #project, @label, p1 work`}</div>
     </div>
   );
 }

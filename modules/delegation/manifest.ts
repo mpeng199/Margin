@@ -11,7 +11,7 @@ import { kvGet, kvSet } from '../../src/core/kv';
 import { now, today, addDays, daysBetween, type ISODate } from '../../src/core/time';
 
 const settings = z.object({
-  defaultCadence: z.enum(['weekly', 'biweekly', 'monthly']).default('weekly').describe('Check-in cadence for a new function.'),
+  defaultCadence: z.enum(['weekly', 'biweekly', 'monthly']).default('weekly').describe('Check-in cadence for a new responsibility.'),
   defaultCheckinMin: z.number().int().min(5).max(90).default(20).describe('Minutes for an owner check-in.'),
 });
 type Settings = z.infer<typeof settings>;
@@ -111,7 +111,7 @@ export function createDelegationService(ctx: Ctx) {
     },
     logCheckin(functionId: string, note: string): CheckinNote {
       const f = svc.fn(functionId);
-      if (!f) throw Object.assign(new Error('That function no longer exists.'), { status: 404 });
+      if (!f) throw Object.assign(new Error('That responsibility no longer exists.'), { status: 404 });
       const row: CheckinNote = { id: uid(), functionId, projectId: f.projectId, date: today(), note: note.trim(), createdAt: now().toISO()! };
       ctx.db.tx(() => {
         ctx.db.run('INSERT INTO deleg_checkins (id, function_id, project_id, date, note, created_at) VALUES (?, ?, ?, ?, ?, ?)', row.id, functionId, f.projectId, row.date, row.note, row.createdAt);
@@ -124,7 +124,7 @@ export function createDelegationService(ctx: Ctx) {
     // ---- functions
     addFunction(input: { projectId: string; name: string; owner?: string | null; decisionRights?: string; dueDate?: ISODate | null; goodEnough?: string; cadence?: Cadence; checkinMin?: number }): DelegatedFunction {
       const name = input.name.trim();
-      if (!name) throw Object.assign(new Error('A function needs a name.'), { status: 400 });
+      if (!name) throw Object.assign(new Error('A responsibility needs a name.'), { status: 400 });
       const id = uid();
       const ord = (ctx.db.get<{ n: number }>('SELECT COALESCE(MAX(ord), -1) + 1 n FROM deleg_functions WHERE project_id = ?', input.projectId)!).n;
       ctx.db.run(`INSERT INTO deleg_functions (id, project_id, name, owner, decision_rights, due_date, good_enough, cadence, checkin_min, ord, created_at, created_date)
@@ -136,7 +136,7 @@ export function createDelegationService(ctx: Ctx) {
     },
     updateFunction(id: string, patch: Partial<Pick<DelegatedFunction, 'name' | 'owner' | 'decisionRights' | 'dueDate' | 'goodEnough' | 'cadence' | 'checkinMin'>>): DelegatedFunction {
       const cur = svc.fn(id);
-      if (!cur) throw Object.assign(new Error('That function no longer exists.'), { status: 404 });
+      if (!cur) throw Object.assign(new Error('That responsibility no longer exists.'), { status: 404 });
       const m = { ...cur, ...patch };
       ctx.db.run('UPDATE deleg_functions SET name = ?, owner = ?, decision_rights = ?, due_date = ?, good_enough = ?, cadence = ?, checkin_min = ? WHERE id = ?',
         m.name.trim() || cur.name, m.owner?.trim() || null, m.decisionRights, m.dueDate ?? null, m.goodEnough, m.cadence, m.checkinMin, id);
@@ -302,7 +302,7 @@ export default defineModule({
     conditions: [{
       id: 'delegation.checkin_overdue',
       label: 'An owner check-in is overdue',
-      description: 'At least one delegated function is past its check-in date.',
+      description: 'At least one delegated responsibility is past its check-in date.',
       params: z.object({}),
       evaluate: (ctx) => {
         const overdue = ctx.service<DelegationService>('delegation').dueCheckins(today()).filter((f) => f.overdueDays > 0);
@@ -319,7 +319,7 @@ export default defineModule({
   claude: {
     tools: [{
       name: 'list_delegation',
-      description: 'Delegated functions (owner, decision rights, next check-in) and open waiting-on items, optionally for one project.',
+      description: 'Delegated responsibilities (the `functions` list: owner, decision rights, next check-in) and open waiting-on items, optionally for one project.',
       kind: 'read',
       input: z.object({ projectId: z.string().optional() }),
       run: (ctx, i) => {

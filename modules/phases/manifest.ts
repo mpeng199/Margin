@@ -7,15 +7,15 @@ import { z } from 'zod';
 import { defineModule, type Ctx } from '../../src/core/types';
 import { kvGet, kvSet } from '../../src/core/kv';
 import { today, addDays, daysBetween, type ISODate } from '../../src/core/time';
+import { PHASE_NAMES, PHASE_GLOSS, type Phase } from './glosses';
 
-export type Phase = 'stabilize' | 'recover' | 'rebuild';
+export { PHASE_NAMES, PHASE_GLOSS, type Phase };
 
 export const PHASE_RULES: Record<Phase, string[]> = {
   stabilize: ['Hold the stop every night.', 'Sleep before everything.', 'Deload training.', 'Nothing new.'],
   recover: ['Keep the stop.', 'Cut what the review flags.', 'Protect the off-day.'],
   rebuild: ['Re-add one commitment at a time, after 3 stable weeks.'],
 };
-export const PHASE_NAMES: Record<Phase, string> = { stabilize: 'Stabilize', recover: 'Recover', rebuild: 'Rebuild' };
 const PHASE_WEEKS: Record<Phase, number | null> = { stabilize: 2, recover: 8, rebuild: null };
 /** How many weeks in a row of steady scores Rebuild (and each re-added commitment) needs. */
 export const STABLE_WEEKS_NEEDED = 3;
@@ -30,6 +30,9 @@ type Settings = z.infer<typeof settings>;
 
 export interface PhaseInfo {
   phase: Phase;
+  /** “Stabilize”, and its plain gloss (PHASE_GLOSS). */
+  name: string;
+  gloss: string;
   /** Week number counted from the start date (1 = the first week). */
   week: number;
   startDate: ISODate;
@@ -94,7 +97,7 @@ export function createPhasesService(ctx: Ctx) {
           : `Rebuild starts after ${STABLE_WEEKS_NEEDED} steady weekly scores. Turn on the weekly review so Margin can see them.`;
       }
       return {
-        phase, week, startDate: start, rules: PHASE_RULES[phase], phaseWeeks: PHASE_WEEKS[phase],
+        phase, name: PHASE_NAMES[phase], gloss: PHASE_GLOSS[phase], week, startDate: start, rules: PHASE_RULES[phase], phaseWeeks: PHASE_WEEKS[phase],
         override: ov !== 'auto', holdReason, stableWeeks: stable,
       };
     },
@@ -103,7 +106,7 @@ export function createPhasesService(ctx: Ctx) {
     canAddCommitment(): { allowed: boolean; reason?: string } {
       const cur = svc.current();
       if (cur.phase !== 'rebuild') {
-        return { allowed: false, reason: `Nothing new is added before Rebuild. You’re in ${PHASE_NAMES[cur.phase]}, week ${cur.week}.${cur.holdReason ? ` ${cur.holdReason}` : ''}` };
+        return { allowed: false, reason: `Nothing new is added before Rebuild (month 3 on). You’re in ${cur.name}, week ${cur.week}. ${cur.gloss}${cur.holdReason ? ` ${cur.holdReason}` : ''}` };
       }
       if (cur.stableWeeks < STABLE_WEEKS_NEEDED) {
         return { allowed: false, reason: `Re-add a commitment after ${STABLE_WEEKS_NEEDED} steady weekly scores. ${cur.stableWeeks} so far.` };
