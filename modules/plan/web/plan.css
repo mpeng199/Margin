@@ -1,11 +1,20 @@
 /* plan — Today widgets and the Plan the Day page. Prefix: plan- */
 .plan-est { display: inline-flex; align-items: center; gap: 4px; }
-/* Estimate and priority read as metadata until touched */
-.plan-est .input, .plan-prio { border-color: transparent; background: transparent; box-shadow: none; color: var(--ink-2); }
-.plan-est .input:hover, .plan-prio:hover { border-color: var(--line); }
-.plan-est .input:focus, .plan-prio:focus { color: var(--ink); background: var(--bg-control); }
+/* The estimate reads as metadata until touched */
+.plan-est .input { border-color: transparent; background: transparent; box-shadow: none; color: var(--ink-2); }
+.plan-est .input:hover { border-color: var(--line); }
+.plan-est .input:focus { color: var(--ink); background: var(--bg-control); }
 .plan-est .input { width: 52px; padding-right: 2px; text-align: right; font-variant-numeric: tabular-nums; }
-.plan-prio { width: 68px; }
+.plan-prio-tag { flex: none; font-size: var(--t-sub); font-weight: 600; color: var(--ink-2); }
+.plan-cap-head { margin-bottom: var(--s2); }
+.plan-math { margin-top: var(--s2); }
+.plan-fix { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2) var(--s3); margin-top: var(--s1); }
+.plan-fix p { flex: 1 1 260px; }
+.plan-blocker { margin: calc(-1 * var(--s3)) var(--s1) var(--s3); }
+.plan-urgency { margin-top: var(--s4); display: grid; gap: var(--s2); }
+/* A row that just changed lane: a brief tint where it landed (color only, no motion). */
+.plan-flash { animation: plan-flash 1.6s ease-out; }
+@keyframes plan-flash { from { background: var(--accent-soft); } to { background: transparent; } }
 .plan-actions { display: flex; align-items: center; gap: 2px; flex: none; }
 .plan-over { color: var(--amber); }
 .plan-carry { box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--amber) 40%, transparent); background: color-mix(in srgb, var(--amber-soft) 55%, var(--bg-group)); }

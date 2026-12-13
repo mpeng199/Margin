@@ -7,9 +7,10 @@ import { queryClient } from '@web/lib/query';
 import { useDay } from '@web/lib/hooks';
 import { serverNow } from '@web/lib/hooks';
 import { api } from '@web/lib/api';
-import { Section, Group, Item, Button, Check, Tag, Sheet, Input, Select, TextArea, CapacityBar, Empty, Icon, Step, Menu, toast, type MenuItem } from '@web/ui';
+import { Section, Group, Item, Button, Check, Tag, Sheet, Input, Select, TextArea, CapacityBar, Empty, Icon, Step, Menu, InfoTip, Segmented, toast } from '@web/ui';
 import { fmtDur, fmtDayLong, fmtTime, fmtTimeShort, relDay, dt } from '@web/lib/format';
 import type { PlanService } from '../manifest';
+import { fitSuggestion } from '../fit';
 import './plan.css';
 
 type DayPlan = ReturnType<PlanService['dayPlan']>;
@@ -44,12 +45,14 @@ function usePlanDay() {
 // ---------------------------------------------------------------- must-do cap: a 4th forces a choice
 function useMustDo(date: string | null) {
   const [full, setFull] = useState<{ taskId: string; title: string; cap: number; current: { id: string; content: string; done: boolean }[] } | null>(null);
-  const add = async (taskId: string, title: string, opts: { optional?: boolean } = {}) => {
-    if (!date) return;
-    try { await send('/api/plan/must-do', { taskId, date, ...opts }, { quiet: true }); }
+  /** True once the task is in its new lane; false when the cap sheet opened instead or the call failed. */
+  const add = async (taskId: string, title: string, opts: { optional?: boolean } = {}): Promise<boolean> => {
+    if (!date) return false;
+    try { await send('/api/plan/must-do', { taskId, date, ...opts }, { quiet: true }); return true; }
     catch (e: any) {
       if (e.body?.code === 'cap_reached') setFull({ taskId, title, cap: e.body.cap, current: e.body.current });
       else toast(e.message);
+      return false;
     }
   };
   const sheet = full && (
@@ -70,25 +73,28 @@ function useMustDo(date: string | null) {
   return { add, sheet, makeOptional: (id: string, title: string) => add(id, title, { optional: true }), remove: (id: string) => quietly(send('/api/plan/must-do/remove', { taskId: id })) };
 }
 
-// ---------------------------------------------------------------- urgency check (Zhu, Yang & Hsee 2018)
-function useUrgencyGate() {
-  const [ask, setAsk] = useState<{ id: string; content: string; to: number } | null>(null);
+// ---------------------------------------------------------------- priority: raising one asks first (Zhu, Yang & Hsee 2018)
+function PrioritySheet({ t, onClose }: { t: Row; onClose: () => void }) {
+  const [to, setTo] = useState(String(t.priority));
   const [answer, setAnswer] = useState('');
-  const close = () => { setAsk(null); setAnswer(''); };
-  const request = (t: { id: string; content: string; priority: number }, to: number) => {
-    if (to === t.priority) return;
-    if (to < t.priority) { setAsk({ id: t.id, content: t.content, to }); return; }
-    quietly(send('/api/plan/priority', { taskId: t.id, priority: to }));
-  };
-  const sheet = ask && (
-    <Sheet open onClose={close} title="What actually happens if this waits a week?"
-      subtitle={<>You’re marking “{ask.content}” {prioLabel(ask.to)}. Answer first; it’s saved with the task. <span className="faint">Urgent-feeling tasks crowd out important ones (Zhu, Yang &amp; Hsee 2018).</span></>}
-      footer={<><Button onClick={close}>Cancel</Button>
-        <Button variant="primary" disabled={!answer.trim()} onClick={() => { quietly(send('/api/plan/priority', { taskId: ask.id, priority: ask.to, answer })); close(); }}>Apply Priority</Button></>}>
-      <TextArea autoFocus rows={3} style={{ width: '100%' }} value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="If it waits a week, then…" aria-label="What actually happens if this waits a week?" />
+  const n = Number(to);
+  const raising = n < t.priority;
+  const apply = () => { quietly(send('/api/plan/priority', { taskId: t.id, priority: n, ...(raising ? { answer: answer.trim() } : {}) })); onClose(); };
+  return (
+    <Sheet open onClose={onClose} title="Priority" subtitle={`“${t.content}”`}
+      footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={n === t.priority || (raising && !answer.trim())} onClick={apply}>Apply Priority</Button></>}>
+      <Segmented label="Priority" value={to} onChange={setTo} options={[1, 2, 3, 4].map((x) => ({ value: String(x), label: prioLabel(x) }))} />
+      {raising && (
+        <div className="plan-urgency">
+          <p className="small">
+            What actually happens if this waits a week? Your answer is saved with the task.
+            <InfoTip label="Why ask before raising a priority?">Urgent-feeling tasks crowd out important ones (Zhu, Yang &amp; Hsee 2018).</InfoTip>
+          </p>
+          <TextArea autoFocus rows={3} style={{ width: '100%' }} value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="If it waits a week, then…" aria-label="What actually happens if this waits a week?" />
+        </div>
+      )}
     </Sheet>
   );
-  return { request, sheet };
 }
 
 // ---------------------------------------------------------------- Plan the Day page
@@ -101,7 +107,7 @@ function EstimateField({ t }: { t: Row }) {
     quietly(send(`/api/todoist/tasks/${t.id}/estimate`, { minutes: n }));
   };
   return (
-    <label className="plan-est" title={`Planned as ${fmtDur(t.paddedMin)} with the ×1.5 padding`}>
+    <label className="plan-est" title={`Counts as ${fmtDur(t.paddedMin)} with the padding`}>
       <Input type="number" min={5} max={600} step={5} value={v} aria-label={`Estimate in minutes for ${t.content}`}
         onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
       <span className="faint tiny">min</span>
@@ -109,23 +115,60 @@ function EstimateField({ t }: { t: Row }) {
   );
 }
 
-function PlanRow({ t, date, gate, actions, sub }: { t: Row; date: string; gate: ReturnType<typeof useUrgencyGate>; actions?: ReactNode; sub?: ReactNode }) {
+type Lane = 'must' | 'homework' | 'other' | 'optional';
+
+/** Checkbox, title, estimate; everything else lives in the row's ⋯ menu. */
+function PlanRow({ t, date, menu, flash }: { t: Row; date: string; menu?: ReactNode; flash: boolean }) {
   const overdue = t.due && t.due.date < date;
   return (
-    <Item className={t.done ? 'done' : ''}>
+    <Item id={`plan-row-${t.id}`} className={`${t.done ? 'done' : ''} ${flash ? 'plan-flash' : ''}`}>
+      <Check checked={t.done} onChange={(v) => quietly(send(`/api/todoist/tasks/${t.id}/${v ? 'close' : 'reopen'}`))} label={`${t.done ? 'Reopen' : 'Complete'} ${t.content}`} />
       <div className="title">
         <div className="ellipsis">{t.content}</div>
         <div className="sub ellipsis">
-          {t.projectName}{overdue ? ` · was due ${relDay(t.due!.date)}` : ''}{t.nextAction ? ` · Next: ${t.nextAction}` : ''}{sub}
+          {t.projectName}{overdue ? ` · was due ${relDay(t.due!.date)}` : ''}{t.nextAction ? ` · Next: ${t.nextAction}` : ''}
         </div>
       </div>
+      {t.priority < 4 && <span className="plan-prio-tag num" aria-label={`Priority ${t.priority}`}>{prioLabel(t.priority)}</span>}
       {t.carryCount > 0 && <Tag tone={t.carryCount >= 2 ? 'amber' : undefined}>Carried {t.carryCount}×</Tag>}
-      <EstimateField t={t} />
-      <select className="select plan-prio" value={t.priority} aria-label={`Priority for ${t.content}`} onChange={(e) => gate.request(t, Number(e.target.value))}>
-        {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{prioLabel(n)}</option>)}
-      </select>
-      <div className="plan-actions">{actions}</div>
+      {t.done ? <span className="meta num">{fmtDur(t.effectiveMin)}</span> : <EstimateField t={t} />}
+      <div className="plan-actions">{menu}</div>
     </Item>
+  );
+}
+
+const quoteList = (rows: Row[]) => {
+  const q = rows.map((t) => `“${t.content}”`);
+  if (q.length <= 2) return q.join(' and ');
+  if (q.length === 3) return `${q[0]}, ${q[1]} and ${q[2]}`;
+  return `${q[0]}, ${q[1]} and ${q.length - 2} more`;
+};
+
+function CapacityCard({ p, stop, onFix }: { p: DayPlan; stop: string | null; onFix: (rows: Row[]) => void }) {
+  const c = p.capacity;
+  const over = c.loadMin > c.freeMin;
+  const fix = over ? fitSuggestion(c.overByMin, { other: p.other, homework: p.homework, must: p.mustDos }) : [];
+  return (
+    <Section title="Capacity" why="Plans run longer than we guess (planning fallacy, Buehler, Griffin & Ross 1994), so every estimate is padded.">
+      <Group pad>
+        <div className="row between num plan-cap-head">
+          <span><strong>{fmtDur(c.loadMin)}</strong> <span className="muted">planned</span></span>
+          <span><strong>{fmtDur(c.freeMin)}</strong> <span className="muted">free before {stop ? `your ${stop} stop` : 'your stop'}</span></span>
+        </div>
+        <CapacityBar loadMin={c.loadMin} freeMin={c.freeMin} />
+        <p className="small muted plan-math num">
+          {c.rawLoadMin ? `Estimates add up to ${fmtDur(c.rawLoadMin)}. Padded ×${p.multiplier} for overruns, that’s ${fmtDur(c.loadMin)}.` : 'Nothing planned yet.'}
+        </p>
+        {over ? (
+          <div className="plan-fix">
+            <p className="small plan-over">
+              Over by {fmtDur(c.overByMin)}. {fix.length ? <>Making {quoteList(fix)} optional fits it.</> : 'Move tasks to another day or lower estimates until it fits.'}
+            </p>
+            {fix.length > 0 && <Button size="small" onClick={() => onFix(fix)}>{fix.length === 1 ? 'Make It Optional' : `Make These ${fix.length} Optional`}</Button>}
+          </div>
+        ) : !p.blockers.length && c.rawLoadMin > 0 ? <p className="small muted">Fits, with room for overruns.</p> : null}
+      </Group>
+    </Section>
   );
 }
 
@@ -173,17 +216,39 @@ function AddFromTodoist({ shown, onPick }: { shown: Set<string>; onPick: (id: st
   );
 }
 
+const FLASH_MS = 1600;
+
 function PlanPage() {
   const { date, plan: p } = usePlanDay();
+  const day = useDay();
   const [, navigate] = useLocation();
   const mustDo = useMustDo(date);
-  const gate = useUrgencyGate();
   const [busy, setBusy] = useState(false);
   const [moving, setMoving] = useState<string[] | null>(null);
   const [dropping, setDropping] = useState<Row | null>(null);
+  const [prio, setPrio] = useState<Row | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+  useEffect(() => {
+    if (!flash) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById(`plan-row-${flash}`)?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+    const t = setTimeout(() => setFlash(null), FLASH_MS);
+    return () => clearTimeout(t);
+  }, [flash, p]);
   if (!p || !date) return <Page title="Plan the Day" width="narrow"><div /></Page>;
-  const over = p.capacity.loadMin > p.capacity.freeMin;
+  const stop = day.data?.anchors?.hardStop ? fmtTime(day.data.anchors.hardStop) : null;
   const shown = new Set([...p.mustDos, ...p.optional, ...p.homework, ...p.other].map((t) => t.id));
+
+  // A row that changes lane moves to another section: say where it went and flash it there.
+  const moved = (t: Row, msg: string) => { setFlash(t.id); toast(msg); };
+  const makeMust = async (t: Row) => { if (await mustDo.add(t.id, t.content)) moved(t, `“${t.content}” is a must-do.`); };
+  const makeOptional = async (t: Row) => { if (await mustDo.makeOptional(t.id, t.content)) moved(t, `“${t.content}” is optional now.`); };
+  const fixOver = async (rows: Row[]) => {
+    let made = 0;
+    for (const t of rows) if (await mustDo.makeOptional(t.id, t.content)) made++;
+    if (made === rows.length) toast(made === 1 ? `“${rows[0].content}” is optional now.` : `${made} tasks are optional now.`);
+    else if (made) toast(`Made ${made} of ${rows.length} optional. Use each row’s ⋯ menu for the rest.`);
+  };
   const accept = async () => { setBusy(true); try { await send('/api/plan/accept', { date }); toast('Plan accepted.'); } catch { /* toasted */ } finally { setBusy(false); } };
   const draft = async () => {
     setBusy(true);
@@ -192,72 +257,64 @@ function PlanPage() {
       if (out.changeSetId) navigate(`/changes/${out.changeSetId}`); else toast(out.text || 'Claude had nothing to suggest.');
     } catch { /* toasted */ } finally { setBusy(false); }
   };
-  const optional = (t: Row) => <Button variant="plain" onClick={() => void mustDo.makeOptional(t.id, t.content)}>Optional</Button>;
-  const promote = (t: Row) => <Button variant="plain" onClick={() => void mustDo.add(t.id, t.content)}>Make Must-Do</Button>;
-  const more = (t: Row, first: MenuItem[] = []) => (
-    <Menu label={`More for ${t.content}`} items={[...first,
+  const menu = (t: Row, lane: Lane) => (t.done ? null : (
+    <Menu label={`More for ${t.content}`} items={[
+      lane !== 'must' && { label: 'Make Must-Do', onSelect: () => void makeMust(t) },
+      lane !== 'optional' && { label: 'Make Optional', onSelect: () => void makeOptional(t) },
+      lane === 'must' && { label: 'Remove from Must-dos', onSelect: () => mustDo.remove(t.id) },
+      lane === 'optional' && { label: 'Remove from Plan', onSelect: () => mustDo.remove(t.id) },
+      { label: 'Priority…', onSelect: () => setPrio(t) },
       { label: 'Move to Another Day…', onSelect: () => setMoving([t.id]) },
-      { label: 'Drop…', danger: true, onSelect: () => setDropping(t) }]} />
-  );
+      { label: 'Drop…', danger: true, onSelect: () => setDropping(t) },
+    ]} />
+  ));
+  const row = (t: Row, lane: Lane) => <PlanRow key={t.id} t={t} date={date} flash={flash === t.id} menu={menu(t, lane)} />;
+  const accepted = !!p.acceptedAt;
   return (
     <Page title="Plan the Day" subtitle={fmtDayLong(date)} width="narrow"
       actions={<>
-        {p.acceptedAt && <Tag tone="green">Accepted {fmtTime(p.acceptedAt)}</Tag>}
         {p.aiEnabled && <Button icon="Sparkles" disabled={busy} onClick={draft}>Draft with Claude</Button>}
-        <Button variant="primary" disabled={!p.canAccept || busy} onClick={accept} title={p.canAccept ? undefined : p.blockers[0]}>Accept Plan</Button>
+        {accepted
+          ? <Tag tone="green"><Icon name="Check" size={12} /> Accepted {fmtTime(p.acceptedAt!)}</Tag>
+          : <Button variant="primary" disabled={!p.canAccept || busy} onClick={accept} aria-describedby={p.canAccept ? undefined : 'plan-blocker'}>Accept Plan</Button>}
       </>}>
-      <Section title="Capacity" why="Estimates are padded ×1.5 because plans run long (planning fallacy, Buehler, Griffin & Ross 1994)">
-        <Group pad>
-          <div className="row between num" style={{ marginBottom: 8 }}>
-            <span><strong>{fmtDur(p.capacity.loadMin)}</strong> <span className="muted">planned</span></span>
-            <span><strong>{fmtDur(p.capacity.freeMin)}</strong> <span className="muted">free before the stop</span></span>
-          </div>
-          <CapacityBar loadMin={p.capacity.loadMin} freeMin={p.capacity.freeMin} />
-          <p className={`small ${over ? 'plan-over' : 'muted'}`} style={{ marginTop: 8 }}>
-            {over ? `Over by ${fmtDur(p.capacity.overByMin)}. Make tasks optional, move them, or lower estimates until it fits.` : p.blockers.length ? p.blockers[0] : 'Fits, with room for overruns.'}
-          </p>
-        </Group>
-      </Section>
+      {!accepted && !p.canAccept && <p id="plan-blocker" className="small plan-over plan-blocker">Accept Plan opens up once {p.capacity.loadMin > p.capacity.freeMin ? 'the plan fits before your stop' : `you have ${p.cap.limit} must-dos or fewer`}.</p>}
+      <CapacityCard p={p} stop={stop} onFix={(rows) => void fixOver(rows)} />
 
-      <Section title="Must-dos" why="Fewer priorities, more finished (Ivy Lee method)"
+      <Section title="Must-dos" why="Fewer priorities, more finished (Ivy Lee method)."
         meta={<span className={p.cap.used > p.cap.limit ? 'plan-over' : undefined}>{p.cap.used} of {p.cap.limit}</span>}
         footer={p.cap.used > p.cap.limit ? <span className="plan-over">That’s over the limit. Make one optional or swap one out.</span> : undefined}>
         <Group>
-          {p.mustDos.map((t) => (
-            <PlanRow key={t.id} t={t} date={date} gate={gate}
-              actions={t.done ? <Tag tone="green">Done</Tag> : more(t, [
-                { label: 'Make Optional', onSelect: () => void mustDo.makeOptional(t.id, t.content) },
-                { label: 'Remove from Must-dos', onSelect: () => mustDo.remove(t.id) }])} />
-          ))}
+          {p.mustDos.map((t) => row(t, 'must'))}
           {!p.mustDos.length && <div className="empty">Pick up to {p.cap.limit} that would make today a good day.</div>}
-          <AddFromTodoist shown={shown} onPick={(id, title) => void mustDo.add(id, title)} />
+          <AddFromTodoist shown={shown} onPick={(id, title) => void mustDo.add(id, title).then((ok) => { if (ok) setFlash(id); })} />
         </Group>
       </Section>
 
       {p.homework.length > 0 && (
-        <Section title="Homework" why="Its own lane: it counts toward capacity, not toward the must-do limit">
-          <Group>{p.homework.map((t) => <PlanRow key={t.id} t={t} date={date} gate={gate} actions={<>{optional(t)}{more(t)}</>} />)}</Group>
+        <Section title="Homework" meta="Counts toward time, not the must-do limit">
+          <Group>{p.homework.map((t) => row(t, 'homework'))}</Group>
         </Section>
       )}
 
       {p.other.length > 0 && (
-        <Section title="Other tasks due" why="Everything else dated for today, including what’s overdue"
-          end={over && p.other.length > 1 ? <Button size="small" onClick={() => setMoving(p.other.map((t) => t.id))}>Move All…</Button> : undefined}>
-          <Group>{p.other.map((t) => <PlanRow key={t.id} t={t} date={date} gate={gate} actions={<>{promote(t)}{optional(t)}{more(t)}</>} />)}</Group>
+        <Section title="Other tasks due" meta="Including overdue"
+          end={p.capacity.loadMin > p.capacity.freeMin && p.other.length > 1 ? <Button size="small" onClick={() => setMoving(p.other.map((t) => t.id))}>Move All…</Button> : undefined}>
+          <Group>{p.other.map((t) => row(t, 'other'))}</Group>
         </Section>
       )}
 
       {p.optional.length > 0 && (
-        <Section title="Optional" why="On the list, but not counted in the limit or the load">
-          <Group>{p.optional.map((t) => <PlanRow key={t.id} t={t} date={date} gate={gate} actions={<>{promote(t)}{more(t, [{ label: 'Remove from Plan', onSelect: () => mustDo.remove(t.id) }])}</>} />)}</Group>
+        <Section title="Optional" meta="Not counted">
+          <Group>{p.optional.map((t) => row(t, 'optional'))}</Group>
         </Section>
       )}
       <DeepBlockWidget />
       <MessagesWidget />
       {moving && <MoveSheet ids={moving} date={date} onClose={() => setMoving(null)} />}
       {dropping && <DropSheet task={dropping} onClose={() => setDropping(null)} />}
+      {prio && <PrioritySheet t={prio} onClose={() => setPrio(null)} />}
       {mustDo.sheet}
-      {gate.sheet}
     </Page>
   );
 }

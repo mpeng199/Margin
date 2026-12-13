@@ -61,15 +61,18 @@ test('onboarding → daily loop → evening → morning → weekly review → pr
   await page.getByRole('button', { name: /^Plan/ }).first().click();
   await expect(page).toHaveURL(/\/plan/);
   const accept = page.getByRole('button', { name: 'Accept Plan' });
-  // Over capacity → triage until it fits
-  for (let i = 0; i < 6 && (await accept.isDisabled()); i++) {
-    await page.getByRole('button', { name: 'Optional' }).first().click();
+  // Over capacity → the capacity card names what to make optional; take its suggestion
+  for (let i = 0; i < 3 && (await accept.isDisabled()); i++) {
+    await page.getByRole('button', { name: /^Make (It|These \d+) Optional$/ }).click();
     await page.waitForTimeout(300);
   }
   await expect(accept).toBeEnabled();
-  await page.getByRole('button', { name: 'Make Must-Do' }).first().click();
+  await page.getByRole('button', { name: /^More for / }).first().click();
+  await page.getByRole('menuitem', { name: 'Make Must-Do' }).click();
+  await expect(page.getByText(/is a must-do\.$/)).toBeVisible();
   await accept.click();
-  await expect(page.getByText(/Accepted/)).toBeVisible();
+  await expect(page.getByText(/Accepted \d/)).toBeVisible();
+  await expect(accept).toBeHidden(); // accepting changes the header, not just the toast
 
   // ---------------- Focus block
   await page.goto('/focus');
