@@ -7,7 +7,14 @@ import { test, expect, type Page } from '@playwright/test';
 
 const clock = (page: Page, iso: string) => page.request.post('/api/dev/clock', { data: { iso }, headers: { 'x-margin': '1' } });
 const serverNow = async (page: Page) => Date.parse((await (await page.request.get('/api/dev/clock')).json()).now);
-const cont = (page: Page) => page.getByRole('button', { name: /^(Continue|Finish)$/ }).click();
+// Continue/Finish in onboarding. Waits for the step to change: two quick calls could otherwise both land
+// on the same step, since the click before the step's save returns still reads the old step.
+const cont = async (page: Page) => {
+  const progress = page.locator('.ob-progress');
+  const before = await progress.getAttribute('aria-label');
+  await page.getByRole('button', { name: /^(Continue|Finish)$/ }).click();
+  await expect.poll(async () => ((await progress.count()) ? progress.getAttribute('aria-label') : 'done')).not.toBe(before);
+};
 
 test('onboarding → daily loop → evening → morning → weekly review → project tab → second brain', async ({ page }) => {
   // ---------------- Onboarding (mock accounts)
