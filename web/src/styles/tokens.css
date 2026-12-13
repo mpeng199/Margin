@@ -76,7 +76,9 @@
   --sky-ink: rgba(30, 24, 16, 0.9);
   --sky-ink-2: rgba(30, 24, 16, 0.62);
 
-  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
+  /* Keyboard focus: an outline, so no component's box-shadow can hide it; 3:1 against white and #262628 */
+  --focus-color: color-mix(in srgb, var(--accent) 80%, transparent);
+  --focus-ring: 0 0 0 3px var(--focus-color); /* the same ring as a shadow, for fields that are always ringed */
   --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
@@ -145,7 +147,7 @@
 }
 
 @media (prefers-contrast: more) {
-  :root { --line: rgba(0, 0, 0, 0.24); --ink-2: rgba(0, 0, 0, 0.72); --ink-3: rgba(0, 0, 0, 0.58); --shadow-card: 0 0 0 1px rgba(0, 0, 0, 0.3); }
+  :root { --line: rgba(0, 0, 0, 0.24); --ink-2: rgba(0, 0, 0, 0.72); --ink-3: rgba(0, 0, 0, 0.58); --shadow-card: 0 0 0 1px rgba(0, 0, 0, 0.3); --focus-color: var(--accent); }
 }
 @media (prefers-contrast: more) and (prefers-color-scheme: dark) {
   :root { --line: rgba(255, 255, 255, 0.28); --ink-2: rgba(255, 255, 255, 0.78); --ink-3: rgba(255, 255, 255, 0.6); --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.3); }

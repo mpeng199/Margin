@@ -1,6 +1,16 @@
+import { createContext, useContext } from 'react';
 import { useModules, type ModuleInfo } from '../lib/hooks';
 
 type Nav = ModuleInfo['nav'][number];
+
+/**
+ * The sidebar in a narrow window: hidden behind the toolbar's Sidebar button (the Shell owns the state, each
+ * Page's toolbar shows the button). `collapsed` is false in wide windows and wherever there is no sidebar.
+ */
+export const SidebarContext = createContext<{ collapsed: boolean; open: boolean; setOpen: (open: boolean) => void }>({ collapsed: false, open: false, setOpen: () => {} });
+export const useSidebar = () => useContext(SidebarContext);
+/** The toolbar's Sidebar button; focus returns here when the sidebar closes. */
+export const SIDEBAR_TOGGLE_ID = 'sidebar-toggle';
 
 /** Sidebar groups: several pages behind one sidebar item, switched with tabs under the title. */
 export const GROUPS: Record<string, { label: string; icon: string }> = {
