@@ -240,3 +240,16 @@ tooling; feature modules were built by parallel agents against written service/e
   for concerts and parties; both lists are editable. Only all-day events count.
 - **No calendar is picked by default.** The US holidays calendar marks days school is open (Halloween,
   Valentine's Day), so you choose the calendars that really list closures.
+
+## Browser tests beyond the first run (Dec 13 2026)
+
+- **Two daemons.** `flow.spec.ts` keeps a fresh daemon that starts at onboarding (:7319). Every other spec
+  shares a second one (:7320), finishes onboarding through the API, sets its own clock and makes its own data
+  (`tests/e2e/setup.ts`), so a spec passes alone, in any order, and when repeated.
+- **A scripted Claude for the dev daemon.** Ask can't be tested in a browser against a real account, so the dev
+  daemon can swap in a stand-in (`src/integrations/claude/scripted.ts`) that calls Margin's real tools and
+  answers the same way every time. Tool logging, privacy filtering and change sets still run for real. The
+  route that turns it on exists only with `MARGIN_DEV=1`; the installed app never has it.
+- **Care shows the way to Get help with Claude on, too.** A message that reads like a crisis opened Get help in
+  both cases, but only the Claude-off reply carried the flag that shows the Open Get Help banner in Ask. Now
+  both do. The detector also catches "feels hopeless", which it missed.

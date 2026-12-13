@@ -21,12 +21,14 @@ npm run dev                     # daemon (tsx watch, data in .margin-dev/) + Vit
 npm test                        # vitest: tests/** and modules/**/*.test.ts
 npx tsc --noEmit -p tsconfig.json
 npm run build                   # web → web/dist (the daemon serves it)
-npm run e2e                     # Playwright click-through in Chrome (needs a running dev daemon)
+npm run e2e                     # Playwright in Chrome; starts its own dev daemons (:7319 first run, :7320 features)
 npm run new-module -- <id> "<description>"   # scaffold a module (or use the /new-module skill)
 ```
 
 Ports: the installed daemon is `127.0.0.1:7317`; `.claude/launch.json` runs a dev daemon on `7318`
 with `MARGIN_DATA_DIR=.margin-dev`, in-memory Keychain, and log-only notifications.
+On any dev daemon, `POST /api/ai/dev/scripted {"on":true}` swaps in a scripted Claude (no account, same answer
+every time) for demos and the Ask e2e; the route doesn't exist without `MARGIN_DEV=1`.
 
 ## Architecture
 
