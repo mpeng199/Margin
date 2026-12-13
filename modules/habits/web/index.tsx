@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation } from 'wouter';
 import { defineWebModule } from '@web/lib/module';
 import { Page } from '@web/app/Page';
 import { useApi, useAction } from '@web/lib/query';
@@ -19,7 +20,21 @@ interface TodayData { date: string; due: HabitView[]; nudges: string[] }
 
 const TYPE_LABEL: Record<Type, string> = { yesno: 'Yes or no', count: 'Count', minutes: 'Minutes', scale: '0 to 10' };
 const DAYS = [{ n: 1, l: 'Mon' }, { n: 2, l: 'Tue' }, { n: 3, l: 'Wed' }, { n: 4, l: 'Thu' }, { n: 5, l: 'Fri' }, { n: 6, l: 'Sat' }, { n: 7, l: 'Sun' }];
-const pct = (v: number | null) => (v == null ? '—' : `${v}%`);
+
+/** Consistency over 2 and 4 weeks (SPEC 8) in words: “Last 2 weeks: 86%”, or “no data yet” before a scheduled day has passed. */
+function Consistency({ h, weeks }: { h: HabitView; weeks: (2 | 4)[] }) {
+  const value = (w: 2 | 4) => (w === 2 ? h.consistency2w : h.consistency4w);
+  // Nothing scheduled has passed yet: one line says so instead of a dash per window.
+  const shown = weeks.every((w) => value(w) == null) ? weeks.slice(0, 1) : weeks;
+  return (
+    <div className="habits-stats num">
+      {shown.map((w) => {
+        const v = value(w);
+        return <span key={w}>Last {w} weeks: {v == null ? 'no data yet' : <b>{v}%</b>}</span>;
+      })}
+    </div>
+  );
+}
 
 function useLogging(date: string) {
   const log = useAction<{ id: string; value: number }>('post', (b) => `/api/habits/${b.id}/log`);
@@ -85,18 +100,20 @@ function NeverTwice() {
 
 function TodayWidget() {
   const q = useApi<TodayData>('/api/habits/today');
+  const [, navigate] = useLocation();
   const d = q.data;
   if (!d || !d.due.length) return null;
   const left = d.due.filter((h) => !h.done).length;
   return (
-    <Section title="Habits" why="Consistency counts, not streaks; a miss is data (Lally 2010)." meta={left ? `${left} to go` : 'All logged'}>
+    <Section title="Habits" why="Consistency counts, not streaks; a miss is data (Lally 2010)." meta={left ? `${left} to go` : 'All logged'}
+      end={<Button variant="plain" aria-label="Manage Habits" onClick={() => navigate('/habits')}>Manage</Button>}>
       <Group>
         {d.due.map((h) => (
           <Item key={h.id} title={h.cue || h.why || undefined}>
             <LogControl h={h} date={d.date} />
             <div className="title">
               <div>{h.name}</div>
-              {h.autoLogged && <div className="sub">Logged automatically</div>}
+              {h.autoLogged && <div className="sub">Logged for you</div>}
               {d.nudges.includes(h.id) && !h.done && <NeverTwice />}
             </div>
           </Item>
@@ -135,7 +152,7 @@ function BuilderSheet({ open, onClose, date, editing }: { open: boolean; onClose
   const targetLabel = d.type === 'count' ? 'Target per day' : d.type === 'minutes' ? 'Minutes per day' : 'Counts as done at';
   return (
     <Sheet open={open} onClose={onClose} wide title={editing ? 'Edit habit' : 'New habit'}
-      subtitle="Small, specific, and tied to something you already do. Two in formation at a time."
+      subtitle="Small, specific, and tied to something you already do. Build two at a time."
       footer={<>
         {editing && <Button variant="plain" onClick={() => archive.mutate({} as any)}>Stop Tracking</Button>}
         <Button onClick={onClose}>Cancel</Button>
@@ -193,7 +210,7 @@ function ActiveRow({ h, onEdit, date }: { h: HabitView; onEdit: () => void; date
         <Dots h={h} />
         {h.missedTwice && <NeverTwice />}
       </div>
-      <div className="habits-stats num"><span>2 wk <b>{pct(h.consistency2w)}</b></span><span>4 wk <b>{pct(h.consistency4w)}</b></span></div>
+      <Consistency h={h} weeks={[2, 4]} />
       {h.ready && <Button onClick={() => graduate.mutate({} as any)} disabled={graduate.isPending}>Move to Automatic</Button>}
       <IconButton icon="Pencil" label={`Edit ${h.name}`} onClick={onEdit} />
     </Item>
@@ -212,12 +229,12 @@ function HabitsPage() {
   return (
     <Page title="Habits" width="narrow" subtitle={!slots.canAdd && slots.reason ? (slots.used > slots.max ? 'New habits unlock when these hold 80% for two weeks.' : slots.reason) : undefined}
       actions={<Button variant="primary" icon="Plus" disabled={!slots.canAdd} title={slots.reason} onClick={() => setSheet({ editing: null })}>New Habit</Button>}>
-      <Section title="In formation" meta={slots.used > slots.max ? `${slots.used}, the Phase 1 set` : `${slots.used} of ${slots.max}`}
+      <Section title="Building" meta={slots.used > slots.max ? `${slots.used}, the Phase 1 set` : `${slots.used} of ${slots.max}`}
         why={<>Two at a time, so effort isn’t spread thin. Habits took a median of {o.research.median} days to form, with a range of {o.research.min} to {o.research.max}; missing one day did not materially change that, so a miss is just data.<span className="source">{o.research.source}</span></>}>
         <Group>
           {o.formation.length ? o.formation.map((h) => <ActiveRow key={h.id} h={h} date={o.date} onEdit={() => setSheet({ editing: h })} />) : (
             <Empty action={<Button onClick={() => phaseOne.mutate({} as any)}>Start With the Phase 1 Three</Button>}>
-              Nothing in formation yet. The starting set is a fixed wake time, shutdown complete, and the phone out of the bedroom.
+              You’re not building any habits yet. The starting set is a fixed wake time, shutdown complete, and the phone out of the bedroom.
             </Empty>
           )}
         </Group>
@@ -229,7 +246,7 @@ function HabitsPage() {
             {library.map((l) => (
               <Item key={l.key}>
                 <div className="title">
-                  <div className="row"><span>{l.name}</span>{l.auto && <Tag>Logs itself</Tag>}<InfoTip label={`Why ${l.name}`}>{l.why}</InfoTip></div>
+                  <div className="row"><span>{l.name}</span>{l.auto && <Tag>Logged for you</Tag>}<InfoTip label={`Why ${l.name}`}>{l.why}</InfoTip></div>
                   <div className="sub">{l.cue}</div>
                 </div>
                 <Button disabled={!slots.canAdd || add.isPending} title={slots.canAdd ? undefined : slots.reason} onClick={() => add.mutate({ key: l.key })}>Add</Button>
@@ -246,7 +263,7 @@ function HabitsPage() {
               <Item key={h.id}>
                 <Icon name="CircleCheck" size={16} />
                 <div className="title"><div>{h.name}</div><div className="sub">{h.graduatedOn ? `Automatic since ${fmtDay(h.graduatedOn)}` : 'Automatic'}</div></div>
-                <span className="habits-stats num"><span>4 wk <b>{pct(h.consistency4w)}</b></span></span>
+                <Consistency h={h} weeks={[4]} />
               </Item>
             ))}
           </Group>

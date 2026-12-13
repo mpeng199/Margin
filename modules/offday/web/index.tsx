@@ -19,6 +19,9 @@ function useCapture() {
   return useAction<{ text: string }, { message?: string }>('post', '/api/capture', (out) => toast(out?.message ?? 'Captured.'));
 }
 
+/** Add buttons stay clickable (never pale): with nothing typed yet, a click puts the cursor in the field. */
+const focusField = (form: HTMLFormElement) => form.querySelector('input')?.focus();
+
 function Leisure({ items }: { items: LeisureItem[] }) {
   const [title, setTitle] = useState('');
   const [asking, setAsking] = useState<string | null>(null);
@@ -27,7 +30,6 @@ function Leisure({ items }: { items: LeisureItem[] }) {
   const remove = useAction<string>('del', (id) => `/api/offday/leisure/${id}`);
   const capture = useCapture();
   const close = () => { setAsking(null); setRefused(false); };
-  const ask = () => { if (title.trim()) setAsking(title.trim()); };
   return (
     <Section title="Leisure" why="Things you’d do even if they produced nothing.">
       <Group>
@@ -45,9 +47,9 @@ function Leisure({ items }: { items: LeisureItem[] }) {
         ))}
         {!items.length && <div className="empty small">Ideas to start with. Add your own below.</div>}
       </Group>
-      <form className="od-add" onSubmit={(e) => { e.preventDefault(); ask(); }}>
+      <form className="od-add" onSubmit={(e) => { e.preventDefault(); if (title.trim()) setAsking(title.trim()); else focusField(e.currentTarget); }}>
         <Input className="grow" aria-label="New leisure item" placeholder="Something to do with no result" value={title} onChange={(e) => setTitle(e.target.value)} />
-        <Button variant="primary" disabled={!title.trim()} onClick={ask}>Add…</Button>
+        <Button type="submit">Add…</Button>
       </form>
       <Sheet
         open={!!asking}
@@ -57,7 +59,7 @@ function Leisure({ items }: { items: LeisureItem[] }) {
         footer={refused ? (
           <>
             <Button onClick={close}>Close</Button>
-            <Button variant="primary" disabled={capture.isPending} onClick={() => { capture.mutate({ text: asking! }); setTitle(''); close(); }}>Capture As A Task</Button>
+            <Button variant="primary" disabled={capture.isPending} onClick={() => { capture.mutate({ text: asking! }); setTitle(''); close(); }}>Save as Task</Button>
           </>
         ) : (
           <>
@@ -78,12 +80,17 @@ function Leisure({ items }: { items: LeisureItem[] }) {
 function CaptureBox() {
   const [text, setText] = useState('');
   const capture = useCapture();
-  const send = () => { if (text.trim()) { capture.mutate({ text: text.trim() }); setText(''); } };
   return (
     <Section title="Capture" why="Captured items wait for your next work day.">
-      <form className="od-add" style={{ marginTop: 0 }} onSubmit={(e) => { e.preventDefault(); send(); }}>
+      <form className="od-add" style={{ marginTop: 0 }} onSubmit={(e) => {
+        e.preventDefault();
+        if (!text.trim()) { focusField(e.currentTarget); return; }
+        if (capture.isPending) return;
+        capture.mutate({ text: text.trim() });
+        setText('');
+      }}>
         <Input className="grow" aria-label="Capture" placeholder="Anything that comes to mind" value={text} onChange={(e) => setText(e.target.value)} />
-        <Button variant="primary" disabled={!text.trim() || capture.isPending} onClick={send}>Capture</Button>
+        <Button type="submit">Save as Task</Button>
       </form>
     </Section>
   );
@@ -98,7 +105,8 @@ function OffdayPage() {
       {s?.locked && <Banner tone="amber" icon="Lock">Off-day is non-negotiable this week.</Banner>}
       {s ? <Leisure items={s.leisure} /> : <Section><Group><Empty>Loading…</Empty></Group></Section>}
       <CaptureBox />
-      <WidgetSlot slot="offday" />
+      {/* The morning check-in lives here only on the day off itself, when Today is closed; other days it's on Today. */}
+      {s?.isToday && <WidgetSlot slot="offday" />}
     </Page>
   );
 }

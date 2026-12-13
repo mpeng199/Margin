@@ -166,7 +166,7 @@ export function createHabitsService(ctx: Ctx) {
       if (free === 0) {
         reason = ready.length
           ? `${ready.map((r) => r.name).join(' and ')} ${ready.length > 1 ? 'have' : 'has'} held ${cfg().holdPct}% for two weeks. Move ${ready.length > 1 ? 'them' : 'it'} to automatic to open a slot.`
-          : `${inFormation.length} in formation. The next one unlocks when the current ones hold ${cfg().holdPct}% or better for two weeks.`;
+          : `You’re building ${inFormation.length} ${inFormation.length === 1 ? 'habit' : 'habits'}. The next one unlocks when ${inFormation.length === 1 ? 'it holds' : 'they hold'} ${cfg().holdPct}% or better for two weeks.`;
       }
       return { max, used: inFormation.length, free, canAdd: free > 0, reason, ready: ready.map((r) => r.id) };
     },
@@ -176,7 +176,7 @@ export function createHabitsService(ctx: Ctx) {
       const i = habitInput.parse(input);
       if (!opts.force) {
         const s = svc.slots();
-        if (!s.canAdd) throw err(s.reason ?? 'Formation slots are full.', 409);
+        if (!s.canAdd) throw err(s.reason ?? 'You’re already building as many habits as you can at once.', 409);
       }
       const id = uid();
       const start = i.startDate ?? currentDate();
@@ -242,7 +242,7 @@ export function createHabitsService(ctx: Ctx) {
     graduate(id: string): HabitView {
       const v = svc.get(id);
       if (!v) throw err('Habit not found.', 404);
-      if (v.state !== 'formation') throw err('That habit isn’t in formation.', 409);
+      if (v.state !== 'formation') throw err('Only a habit you’re still building can move to automatic.', 409);
       if (!v.ready) throw err(`${v.name} needs ${cfg().holdPct}% or better in each of the last two weeks before it moves to automatic. Habits take a median of 66 days to form (Lally 2010).`, 409);
       ctx.db.run("UPDATE habits SET state = 'automatic', graduated_on = ? WHERE id = ?", currentDate(), id);
       ctx.bus.emit('habit.graduated', { habitId: id });
@@ -416,7 +416,7 @@ export default defineModule({
     conditions: [{
       id: 'habits.missed_twice',
       label: 'A habit was missed twice in a row',
-      description: 'Two scheduled days (or two weeks, for “N per week” habits) passed with no log for a habit in formation.',
+      description: 'Two scheduled days (or two weeks, for “N per week” habits) passed with no log for a habit you’re building.',
       params: z.object({}),
       evaluate: (ctx) => {
         const hit = ctx.service<HabitsService>('habits').missedTwice();
