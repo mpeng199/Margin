@@ -15,13 +15,13 @@ import { TodoistClient, cmd, rescheduleDue, uiPriority, apiPriority, type TdItem
 import { createMockTodoist } from '../../src/integrations/todoist/mock';
 
 const settings = z.object({
-  mode: z.enum(['mock', 'live']).default('mock').describe('Live uses your Todoist account; mock uses a local stand-in.'),
-  syncEveryMin: z.number().int().min(1).max(60).default(5).describe('Background sync interval.'),
+  mode: z.enum(['mock', 'live']).default('mock').meta({ advanced: true }).describe('Live uses your Todoist account; mock uses a local stand-in.'),
+  syncEveryMin: z.number().int().min(1).max(60).default(5).meta({ advanced: true }).describe('Background sync interval.'),
   mustDoLabel: z.string().default('must-do').describe('Label mirrored onto must-do tasks so they show in Todoist too.'),
   homeworkLabel: z.string().default('homework').describe('Tasks with this label go to the homework lane.'),
-  dropMode: z.enum(['complete', 'label']).default('complete').describe('“Drop” = complete with a note, or tag with the drop label. Never deletes.'),
-  dropLabel: z.string().default('dropped'),
-  pausedLabel: z.string().default('paused').describe('Applied to tasks of paused projects when you choose to mirror pauses into Todoist.'),
+  dropMode: z.enum(['complete', 'label']).default('complete').meta({ advanced: true }).describe('“Drop” = complete with a note, or tag with the drop label. Never deletes.'),
+  dropLabel: z.string().default('dropped').meta({ advanced: true }),
+  pausedLabel: z.string().default('paused').meta({ advanced: true }).describe('Applied to tasks of paused projects when you choose to mirror pauses into Todoist.'),
 });
 type Settings = z.infer<typeof settings>;
 

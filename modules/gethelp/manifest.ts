@@ -102,7 +102,7 @@ export default defineModule({
   ],
   service: createGetHelpService,
   emits: ['gethelp.opened', 'gethelp.dismissed'],
-  nav: [{ id: 'help', label: 'Get help', icon: 'LifeBuoy', path: '/help', section: 'secondary', order: 90, work: false }],
+  nav: [{ id: 'help', label: 'Get Help', icon: 'LifeBuoy', path: '/help', section: 'secondary', order: 90, keywords: ['overwhelmed', 'crisis', '988', 'too much', 'stressed', 'burnout', 'panic', 'hotline'], work: false }],
   widgets: [{ id: 'card', slot: 'today.banner', order: -10 }],
   routes(r, ctx) {
     const svc = () => ctx.service<GetHelpService>('gethelp');

@@ -80,6 +80,18 @@ button { font: inherit; color: inherit; }
 .side-item .count { margin-left: auto; color: var(--ink-2); font-size: var(--t-callout); font-variant-numeric: tabular-nums; }
 .side-item.locked { color: var(--ink-2); }
 .side-item.locked svg { color: var(--ink-3); }
+.side-search {
+  -webkit-app-region: no-drag;
+  display: flex; align-items: center; gap: 6px; flex: none;
+  height: 28px; padding: 0 var(--s2) 0 var(--s3); margin-bottom: var(--s3);
+  border: 0; border-radius: var(--r-control);
+  background: var(--bg-hover); color: var(--ink-2);
+  font: inherit; font-size: var(--t-body); text-align: left; cursor: default;
+}
+.side-search:hover { background: var(--bg-selected); }
+.side-search .kbd { margin-left: auto; background: none; }
+.side-toggle { border: 0; background: none; width: 100%; text-align: left; cursor: default; }
+.side-toggle svg { color: var(--ink-3); }
 .side-foot { display: flex; flex-direction: column; gap: 2px; padding-top: var(--s2); border-top: 0.5px solid var(--line); -webkit-app-region: no-drag; }
 
 .main { display: flex; flex-direction: column; min-width: 0; background: var(--bg-content); height: 100%; overflow: hidden; }
@@ -364,16 +376,13 @@ input[type='checkbox'] { accent-color: var(--accent); width: 15px; height: 15px;
 .step .step-title { font-weight: 600; }
 .step .step-status { color: var(--ink-2); font-size: var(--t-callout); flex: 1; }
 .step .step-status.amber { color: var(--amber); }
-.step .step-cta { align-self: flex-start; margin-top: 8px; font-size: var(--t-callout); font-weight: 600; color: var(--accent-text); display: inline-flex; align-items: center; gap: 4px; }
+.step .step-cta { align-self: flex-start; margin-top: 8px; font-size: var(--t-callout); font-weight: 600; color: var(--accent-text); display: none; align-items: center; gap: 4px; }
 .step[data-state='done'] .step-icon { background: var(--green-soft); color: var(--green); }
-.step[data-state='done'] .step-cta { display: none; }
-.step[data-state='live'] .step-icon, .step[data-state='todo'] .step-icon { background: var(--accent-soft); color: var(--accent-text); }
-/* The first open step is the one to do next; later open steps wait quietly */
-.step[data-state='todo'] { box-shadow: 0 0 0 1.5px var(--accent), var(--shadow-card); }
-.step[data-state='todo'] ~ .step[data-state='todo'] { box-shadow: var(--shadow-card); }
-.step[data-state='todo'] ~ .step[data-state='todo'] .step-icon { background: var(--bg-inset); color: var(--ink-2); }
-.step[data-state='live'] { box-shadow: 0 0 0 1.5px var(--accent), var(--shadow-card); }
-.step[data-state='later'] .step-cta { color: var(--ink-2); font-weight: 550; }
+/* One next step: the first open tile (live or to do) gets the ring and shows its action. The rest are still
+   clickable tiles, but they wait their turn, so Today never shows two highlighted cards or five buttons. */
+.step:is([data-state='live'], [data-state='todo']):not(.step:is([data-state='live'], [data-state='todo']) ~ .step) { box-shadow: 0 0 0 1.5px var(--accent), var(--shadow-card); }
+.step:is([data-state='live'], [data-state='todo']):not(.step:is([data-state='live'], [data-state='todo']) ~ .step) .step-icon { background: var(--accent-soft); color: var(--accent-text); }
+.step:is([data-state='live'], [data-state='todo']):not(.step:is([data-state='live'], [data-state='todo']) ~ .step) .step-cta { display: inline-flex; }
 
 .electron body { background: transparent; }
 .capture-panel { height: 100vh; display: grid; grid-template-columns: 24px 1fr; grid-template-rows: 1fr auto; column-gap: 10px; padding: 22px 22px 14px; align-items: center; color: var(--ink-2); -webkit-app-region: drag; }

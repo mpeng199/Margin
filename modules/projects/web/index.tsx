@@ -13,7 +13,6 @@ export default defineWebModule({
   ],
   commands: [
     { id: 'projects.new', label: 'New Project', group: 'Projects', run: () => '/projects?new=1' },
-    { id: 'projects.all', label: 'Show All Projects', group: 'Projects', run: () => '/projects' },
     ...VIEWS.map((v, i) => ({
       id: `projects.view.${v.value}`, label: `Project: ${v.label}`, group: 'Projects', shortcut: `⌘⌥${i + 1}`,
       run: () => { const id = currentId(); return id ? `/projects/${id}${v.value === 'overview' ? '' : `?v=${v.value}`}` : '/projects'; },

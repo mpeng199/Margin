@@ -33,7 +33,7 @@ describe('daily loop end to end (API)', () => {
     const check = (await app.req('POST', '/api/shutdown/check', { items: [], phoneOut: true })).json;
     const decisions = (check.deadlines ?? check.uncovered ?? []).map((d: any) => ({ key: d.key, status: 'risk', reason: 'Handled in the morning' }));
     const fin = await app.req('POST', '/api/shutdown/finish', {
-      items: [{ text: 'Ask Dr. Lim about the poster template', nextAction: 'Email Dr. Lim one question', when: 'tomorrow' }],
+      items: [{ text: 'Ask Dr. Lim about the poster template', nextAction: 'Email Dr. Lim one question', when: 'tomorrow', mustDo: true }],
       carry: [{ taskId: open[0].id, nextAction: 'Open the doc and write one sentence' }],
       mustDos: [], decisions, phoneOut: true,
     });
@@ -41,6 +41,9 @@ describe('daily loop end to end (API)', () => {
     const st = (await app.req('GET', '/api/day/state')).json;
     expect(st.shutdownAt).toBeTruthy();
     expect(td.meta(open[0].id)).toMatchObject({ carryCount: 1, nextAction: 'Open the doc and write one sentence' });
+    // A brain-dump item marked must-do stays a must-do (it was once released by the "unchecked" sweep).
+    const fresh = td.tasks().find((t) => t.content === 'Ask Dr. Lim about the poster template');
+    expect(fresh && td.meta(fresh.id).mustDoDate).toBeTruthy();
 
     // Evening capture lands for tomorrow.
     const cap2 = await app.req('POST', '/api/capture', { text: 'Buy poster board' });

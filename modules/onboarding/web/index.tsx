@@ -105,7 +105,7 @@ function Wake() {
           <p className="why-line" style={{ marginTop: 10 }}>Teens need 8–10 hours (AASM). On school nights the stop never moves later than this.</p>
         </Group>
       )}
-      <p className="small muted" style={{ marginTop: 12 }}>Early mornings (like badminton) get per-day overrides in Settings → Day anchors.</p>
+      <p className="small muted" style={{ marginTop: 12 }}>Early mornings (like badminton) get per-day overrides in Settings → Sleep and Schedule.</p>
     </>
   );
 }

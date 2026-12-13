@@ -18,8 +18,8 @@ import {
 const hhmm = z.string().regex(/^\d{2}:\d{2}$/);
 
 const settings = z.object({
-  formationLimit: z.number().int().min(1).max(5).default(2).describe('Habits in formation at once. More than two spreads effort too thin.'),
-  holdPct: z.number().int().min(50).max(100).default(80).describe('A habit may graduate to automatic when each of the last two weeks is at least this consistent.'),
+  formationLimit: z.number().int().min(1).max(5).default(2).meta({ title: 'New Habits at a Time' }).describe('More than two spreads effort too thin.'),
+  holdPct: z.number().int().min(50).max(100).default(80).meta({ title: 'Graduation Threshold (%)' }).describe('A habit may graduate to automatic when each of the last two weeks is at least this consistent.'),
   wakeToleranceMin: z.number().int().min(5).max(90).default(30).describe('“Fixed wake time” counts when you wake within this many minutes of your wake time.'),
   lightsOutGraceMin: z.number().int().min(0).max(60).default(15).describe('“Lights-out on time” counts when bedtime is within this many minutes of lights-out.'),
   minFocusBlockMin: z.number().int().min(5).max(120).default(25).describe('A focus block this long or longer counts for “50/10 breaks”.'),
@@ -410,7 +410,7 @@ export default defineModule({
     r.post('/:id/graduate', (c) => c.json(svc().graduate(c.req.param('id'))));
     r.post('/:id/archive', (c) => { svc().archive(c.req.param('id')); return c.json({ ok: true }); });
   },
-  nav: [{ id: 'habits', label: 'Habits', icon: 'Repeat', path: '/habits', section: 'main', group: 'progress', order: 41, shortcut: 'Mod+6', work: false }],
+  nav: [{ id: 'habits', label: 'Habits', icon: 'Repeat', path: '/habits', section: 'main', group: 'progress', order: 41, shortcut: 'Mod+6', keywords: ['new habit', 'add habit', 'routine', 'streak'], work: false }],
   widgets: [{ id: 'today', slot: 'today.main', order: 60 }],
   rules: {
     conditions: [{

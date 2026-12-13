@@ -86,5 +86,5 @@ export default defineModule({
       return c.json(buildRange(ctx, start, n));
     });
   },
-  nav: [{ id: 'calendar', label: 'Calendar', icon: 'CalendarDays', path: '/calendar', section: 'main', order: 10, shortcut: 'Mod+2', work: true }],
+  nav: [{ id: 'calendar', label: 'Calendar', icon: 'CalendarDays', path: '/calendar', section: 'main', order: 10, shortcut: 'Mod+2', keywords: ['schedule', 'week', 'month', 'free time', 'events'], work: true }],
 });

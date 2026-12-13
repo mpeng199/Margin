@@ -14,8 +14,8 @@ const settings = z.object({
   wrapUpMin: z.number().int().min(5).max(120).default(30).describe('“Wrap up” notification, minutes before the stop.'),
   startMin: z.number().int().min(1).max(60).default(10).describe('“Start your shutdown” notification, minutes before the stop.'),
   lightsOutCueMin: z.number().int().min(0).max(60).default(15).describe('“Screens down” cue, minutes before lights-out.'),
-  brokenGraceMin: z.number().int().min(0).max(60).default(15).describe('A night counts as a broken stop when shutdown is logged more than this many minutes after the stop.'),
-  overdueLookbackDays: z.number().int().min(0).max(60).default(7).describe('Overdue tasks older than this aren’t part of the 72-hour deadline check.'),
+  brokenGraceMin: z.number().int().min(0).max(60).default(15).meta({ title: 'Grace After Stop (min)' }).describe('Shutdowns logged within this many minutes of your stop still count as on time.'),
+  overdueLookbackDays: z.number().int().min(0).max(60).default(7).meta({ title: 'Overdue Lookback (days)', advanced: true }).describe('Overdue tasks older than this aren’t part of the 72-hour deadline check.'),
 });
 type Settings = z.infer<typeof settings>;
 
@@ -149,7 +149,7 @@ export default defineModule({
     `CREATE TABLE shutdowns (date TEXT PRIMARY KEY, started_at TEXT, completed_at TEXT, minutes_after_stop INTEGER, summary TEXT);`,
   ],
   service: createShutdownService,
-  nav: [{ id: 'shutdown', label: 'Shutdown', icon: 'Moon', path: '/shutdown', section: 'more', order: 70 }],
+  nav: [{ id: 'shutdown', label: 'Shutdown', icon: 'Moon', path: '/shutdown', section: 'more', order: 45, keywords: ['start shutdown', 'shut down', 'end the day', 'wrap up', 'brain dump'] }],
   widgets: [
     { id: 'step', slot: 'today.loop', order: 30 },
     { id: 'countdown', slot: 'evening', order: 0 },

@@ -319,7 +319,7 @@ export default defineModule({
     r.post('/resume', (c) => c.json(svc().resume()));
     r.post('/stop', (c) => c.json({ log: svc().stop() }));
   },
-  nav: [{ id: 'focus', label: 'Focus', icon: 'Timer', path: '/focus', section: 'more', order: 35, work: true }],
+  nav: [{ id: 'focus', label: 'Focus', icon: 'Timer', path: '/focus', section: 'more', order: 35, keywords: ['timer', 'pomodoro', 'deep work', 'start a block', 'focus block'], work: true }],
   widgets: [{ id: 'step', slot: 'today.loop', order: 20 }],
   claude: {
     context: (ctx) => {

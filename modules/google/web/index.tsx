@@ -130,6 +130,7 @@ function ReconnectBanner() {
 export default defineWebModule({
   id: 'google',
   settingsPanel: () => <GoogleAccount />,
+  settingsHide: ['hiddenCalendars'], // the panel's calendar switches edit it
   widgets: { reconnect: ReconnectBanner },
   commands: [{ id: 'google.sync', label: 'Sync Google Calendar now', group: 'Accounts', run: async () => { await fetch('/api/google/sync', { method: 'POST', headers: { 'x-margin': '1' } }); } }],
 });

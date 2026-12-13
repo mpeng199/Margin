@@ -488,5 +488,4 @@ export default defineWebModule({
   id: 'shutdown',
   routes: [{ path: '/shutdown', component: ShutdownPage }],
   widgets: { step: ShutdownStep, countdown: Countdown, prompt: Prompt },
-  commands: [{ id: 'shutdown.start', label: 'Start Shutdown', group: 'Shutdown', run: () => '/shutdown' }],
 });

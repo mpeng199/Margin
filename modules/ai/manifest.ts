@@ -14,7 +14,7 @@ const settings = z.object({
   provider: z.enum(['off', 'plan', 'api']).default('off').describe('Off, your Claude plan login (through Claude Code), or a Claude API key from the Console.'),
   planningModel: z.string().min(1).default('claude-sonnet-5-5').describe('Used for planning your day, the weekly review and Ask.'),
   fastModel: z.string().min(1).default('claude-haiku-5-5').describe('Used for parsing capture text, shutdown next actions, and short drafts.'),
-  monthlyBudgetUsd: z.number().min(1).max(500).default(5).describe('API key only: Margin refuses Claude calls once this month’s estimated spend would pass this amount.'),
+  monthlyBudgetUsd: z.number().min(1).max(500).default(5).meta({ title: 'Monthly Budget (USD)' }).describe('API key only: Margin refuses Claude calls once this month’s estimated spend would pass this amount.'),
   shareWellbeing: z.boolean().default(false).describe('Share sleep, energy, mood and dread data with Claude. Off keeps all of it out of everything Claude sees.'),
 });
 
@@ -37,7 +37,7 @@ export default defineModule({
   ],
   service: createAiService,
   emits: ['ai.key_changed'],
-  nav: [{ id: 'ask', label: 'Ask Claude', icon: 'Sparkles', path: '/ask', section: 'more', order: 60, shortcut: 'Mod+9', work: true }],
+  nav: [{ id: 'ask', label: 'Ask Claude', icon: 'Sparkles', path: '/ask', section: 'more', order: 60, shortcut: 'Mod+9', keywords: ['ai', 'assistant', 'chat', 'ask'], work: true }],
   routes(r, ctx) {
     const ai = () => ctx.service<AiService>('ai');
 

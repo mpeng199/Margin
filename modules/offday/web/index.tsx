@@ -161,7 +161,7 @@ function OffdayWarningWidget() {
             ))}
           </Group>
           <p className="small muted od-note">
-            {titles.join(', ')} {titles.length === 1 ? 'is' : 'are'} on your off-day. If {titles.length === 1 ? 'it’s' : 'they’re'} required, pick a different off-day in Settings → Day anchors.
+            {titles.join(', ')} {titles.length === 1 ? 'is' : 'are'} on your off-day. If {titles.length === 1 ? 'it’s' : 'they’re'} required, pick a different off-day in Settings → Sleep and Schedule.
           </p>
         </>
       )}
@@ -173,5 +173,4 @@ export default defineWebModule({
   id: 'offday',
   routes: [{ path: '/offday', component: OffdayPage }],
   widgets: { leisure: LeisureWidget, 'offday-warning': OffdayWarningWidget },
-  commands: [{ id: 'offday.open', label: 'Open Day Off', group: 'Day off', run: () => '/offday' }],
 });

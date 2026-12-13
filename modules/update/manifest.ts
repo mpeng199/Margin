@@ -22,8 +22,8 @@ const run = promisify(execFile);
 
 const settings = z.object({
   autoCheck: z.boolean().default(true).describe('Check GitHub for a newer Margin in the background.'),
-  checkEveryMin: z.number().int().min(15).max(1440).default(60).describe('How often to check, in minutes.'),
-  branch: z.string().min(1).default('main').describe('The branch updates come from.'),
+  checkEveryMin: z.number().int().min(15).max(1440).default(60).meta({ advanced: true }).describe('How often to check, in minutes.'),
+  branch: z.string().min(1).default('main').meta({ advanced: true }).describe('The branch updates come from.'),
 });
 type Settings = z.infer<typeof settings>;
 

@@ -7,7 +7,7 @@ import { DaysOffPanel } from './DaysOff';
 export interface Block { id: string; label: string; kind: string; days: number[]; start: string; end: string }
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-/** Rows of fixed weekly blocks (name, days, start–end). Used by onboarding and Settings → Day anchors. */
+/** Rows of fixed weekly blocks (name, days, start–end). Used by onboarding and Settings → Sleep and Schedule. */
 export function FixedBlocksEditor({ blocks, onChange }: { blocks: Block[]; onChange: (b: Block[]) => void }) {
   const upd = (i: number, patch: Partial<Block>) => onChange(blocks.map((b, j) => (j === i ? { ...b, ...patch } : b)));
   return (
@@ -37,7 +37,7 @@ export function FixedBlocksEditor({ blocks, onChange }: { blocks: Block[]; onCha
   );
 }
 
-/** Settings → Day anchors: the fixed blocks, edited as rows instead of JSON, then days off school. */
+/** Settings → Sleep and Schedule: the fixed blocks, edited as rows instead of JSON, then days off school. */
 export function DaySettingsPanel() {
   const settings = useApi<{ fixedBlocks: Block[] }>('/api/settings/day');
   const [blocks, setBlocks] = useState<Block[] | null>(null);

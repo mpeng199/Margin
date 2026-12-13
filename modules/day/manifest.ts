@@ -24,30 +24,30 @@ export const fixedBlockSchema = z.object({
 });
 
 const settings = z.object({
-  wakeTime: hhmm.default('06:30').describe('Wake time. Lights-out and the hard stop are computed from it.'),
+  wakeTime: hhmm.default('06:30').meta({ title: 'Wake Time' }).describe('Your stop and lights-out are worked out from it.'),
   weekdayWake: z.array(hhmm.nullable()).length(7).default([null, null, null, null, null, null, null])
-    .describe('Per-weekday wake overrides, Monday first (e.g. early badminton days).'),
-  dateWake: z.record(z.string(), hhmm).default({}).describe('One-off wake overrides by date.'),
-  sleepNeedMin: z.number().int().min(480).max(600).default(480).describe('Sleep need in minutes (AASM: 8–10 h for ages 13–18).'),
-  fallAsleepMin: z.number().int().min(0).max(60).default(30).describe('Minutes to fall asleep.'),
-  windDownMin: z.number().int().min(30).max(120).default(60).describe('Screen-free wind-down before lights-out.'),
-  schoolDays: z.array(z.number().int().min(1).max(7)).default([1, 2, 3, 4, 5]).describe('School days. The night before one is a school night.'),
-  schoolCalendars: z.array(z.string()).default([]).describe('Calendars that list days off school.'),
-  dayOffWords: z.string().default(DAY_OFF_WORDS)
+    .meta({ title: 'Wake Time by Weekday', advanced: true }).describe('For days you get up earlier, like badminton mornings.'),
+  dateWake: z.record(z.string(), hhmm).default({}).meta({ title: 'Wake Time on Specific Dates', advanced: true }).describe('One-off changes, written as {"2026-12-20": "08:00"}.'),
+  sleepNeedMin: z.number().int().min(480).max(600).default(480).meta({ title: 'Sleep Need (min)' }).describe('8 to 10 hours for ages 13 to 18 (AASM).'),
+  fallAsleepMin: z.number().int().min(0).max(60).default(30).meta({ title: 'Time to Fall Asleep (min)', advanced: true }),
+  windDownMin: z.number().int().min(30).max(120).default(60).meta({ title: 'Wind-Down (min)', advanced: true }).describe('Screen-free time before lights-out.'),
+  schoolDays: z.array(z.number().int().min(1).max(7)).default([1, 2, 3, 4, 5]).meta({ title: 'School Days' }).describe('The night before one is a school night.'),
+  schoolCalendars: z.array(z.string()).default([]).meta({ title: 'School Calendars' }).describe('Calendars that list days off school.'),
+  dayOffWords: z.string().default(DAY_OFF_WORDS).meta({ title: 'Day-Off Words', advanced: true })
     .describe('An all-day event on a school calendar is a day off when its title has one of these.'),
-  dayOffExcept: z.string().default(DAY_OFF_EXCEPT).describe('…unless the title also has one of these.'),
+  dayOffExcept: z.string().default(DAY_OFF_EXCEPT).meta({ title: 'Not a Day Off When', advanced: true }).describe('…unless the title also has one of these.'),
   daysOffSchool: z.array(z.object({ start: isoDate, end: isoDate, label: z.string().default('') })).default([])
-    .describe('Days off school you enter yourself, first to last day.'),
-  offDay: z.number().int().min(1).max(7).default(6).describe('Weekly off-day (6 = Saturday).'),
-  weekStart: z.number().int().min(1).max(7).default(7).describe('First day of the week (7 = Sunday).'),
+    .meta({ title: 'Days Off School' }).describe('Days off school you enter yourself, first to last day.'),
+  offDay: z.number().int().min(1).max(7).default(6).meta({ title: 'Day Off' }).describe('One full day a week with no work views.'),
+  weekStart: z.number().int().min(1).max(7).default(7).meta({ title: 'Week Starts On', advanced: true }),
   fixedBlocks: z.array(fixedBlockSchema).default([]).describe('Fixed weekly blocks: school, commute, lab, gym, dinner.'),
-  estimateMultiplier: z.number().min(1).max(3).default(1.5).describe('Planning-fallacy multiplier for estimates.'),
-  defaultEstimateMin: z.number().int().min(5).max(240).default(30).describe('Estimate used when a task has none.'),
-  nearZeroMin: z.number().int().min(0).max(120).default(30).describe('Below this many free minutes a day counts as “no capacity”.'),
-  lateNightMaxPerWeek: z.number().int().min(0).max(3).default(1),
-  lateNightExtensionMin: z.number().int().min(15).max(90).default(60),
-  lateNightDeadline: hhmm.default('16:00').describe('A late night must be declared before this time.'),
-  breakStopUnlockMin: z.number().int().min(10).max(120).default(45).describe('How long work views stay open after “I’m breaking my stop”.'),
+  estimateMultiplier: z.number().min(1).max(3).default(1.5).meta({ title: 'Estimate Padding (×)', advanced: true }).describe('Plans multiply every estimate by this, because work runs longer than we guess.'),
+  defaultEstimateMin: z.number().int().min(5).max(240).default(30).meta({ title: 'Default Estimate (min)', advanced: true }).describe('Used when a task has no estimate.'),
+  nearZeroMin: z.number().int().min(0).max(120).default(30).meta({ title: 'Full-Day Threshold (min)', advanced: true }).describe('A day with less free time than this counts as full.'),
+  lateNightMaxPerWeek: z.number().int().min(0).max(3).default(1).meta({ title: 'Late Nights per Week', advanced: true }),
+  lateNightExtensionMin: z.number().int().min(15).max(90).default(60).meta({ title: 'Late Night Length (min)', advanced: true }),
+  lateNightDeadline: hhmm.default('16:00').meta({ title: 'Decide a Late Night By', advanced: true }),
+  breakStopUnlockMin: z.number().int().min(10).max(120).default(45).meta({ title: 'Unlock After Breaking Stop (min)', advanced: true }).describe('How long work views stay open after “I’m breaking my stop”.'),
 });
 export type DaySettings = z.infer<typeof settings>;
 
@@ -168,10 +168,10 @@ export function createDayService(ctx: Ctx) {
 
     canDeclareLateNight(date: ISODate = today()): { allowed: boolean; reason?: string } {
       const st = s();
-      if (lateNightRow(date)) return { allowed: false, reason: 'Already declared for tonight.' };
-      if (date !== today()) return { allowed: false, reason: 'Late nights are declared on the day itself.' };
+      if (lateNightRow(date)) return { allowed: false, reason: 'You’re already working late tonight.' };
+      if (date !== today()) return { allowed: false, reason: 'Working late is chosen on the day itself.' };
       if (now().toMillis() >= at(date, st.lateNightDeadline).toMillis()) {
-        return { allowed: false, reason: `Late nights must be declared before ${at(date, st.lateNightDeadline).toFormat('h a')}.` };
+        return { allowed: false, reason: `Working late has to be chosen before ${at(date, st.lateNightDeadline).toFormat('h a')}.` };
       }
       const ws = weekStartOf(date, st.weekStart);
       const used = ctx.db.get<{ n: number }>('SELECT COUNT(*) n FROM late_nights WHERE date >= ? AND date < ?', ws, addDays(ws, 7))!.n;
@@ -298,7 +298,7 @@ export type DayService = ReturnType<typeof createDayService>;
 
 export default defineModule({
   id: 'day',
-  name: 'Day anchors',
+  name: 'Sleep and Schedule',
   description: 'Wake time, the stop, lights-out and fixed blocks.',
   core: true,
   settings,

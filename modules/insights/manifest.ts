@@ -19,7 +19,7 @@ export default defineModule({
       return c.json(buildSummary(ctx, weeks.data));
     });
   },
-  nav: [{ id: 'insights', label: 'Insights', icon: 'ChartLine', path: '/insights', section: 'main', group: 'progress', order: 40, shortcut: 'Mod+5', work: false }],
+  nav: [{ id: 'insights', label: 'Insights', icon: 'ChartLine', path: '/insights', section: 'main', group: 'progress', order: 40, shortcut: 'Mod+5', keywords: ['stats', 'trends', 'progress', 'sleep', 'stop history'], work: false }],
   claude: {
     tools: [{
       name: 'get_metrics',

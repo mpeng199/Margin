@@ -222,5 +222,4 @@ export default defineWebModule({
   id: 'training',
   routes: [{ path: '/training', component: TrainingPage, work: false }],
   widgets: { today: TodayWidget },
-  commands: [{ id: 'training.open', label: 'Log a Training Session', group: 'Training', run: () => '/training' }],
 });

@@ -23,7 +23,7 @@ export const STABLE_WEEKS_NEEDED = 3;
 const ONE_AT_A_TIME_DAYS = STABLE_WEEKS_NEEDED * 7;
 
 const settings = z.object({
-  phase1Start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).default('').describe('First day of the plan. Onboarding sets this. Blank = your first check-in, or today.'),
+  phase1Start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).default('').meta({ title: 'Recovery Plan Start' }).describe('First day of the plan. Blank uses your first check-in.'),
   override: z.enum(['auto', 'stabilize', 'recover', 'rebuild']).default('auto').describe('Choose a phase by hand. Auto follows the calendar and your weekly scores.'),
 });
 type Settings = z.infer<typeof settings>;

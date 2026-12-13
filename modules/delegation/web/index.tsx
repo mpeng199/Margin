@@ -238,7 +238,7 @@ function ScriptsPage() {
           )) : <Empty action={<Button onClick={() => setEdit({})}>New Script</Button>}>No scripts. Write the sentence you want ready the next time you need to say no.</Empty>}
         </Group>
       </Section>
-      {ai.data && !ai.data.enabled && <Banner icon="Sparkles">Drafting with Claude is off. Turn Claude on in Settings to get a draft; copying scripts works without it.</Banner>}
+      {ai.data && !ai.data.enabled && <Banner icon="Sparkles">Drafting a reply needs Claude, set up in Settings → Claude. Copying scripts works without it.</Banner>}
       {edit && <ScriptSheet script={edit.script} onClose={() => setEdit(null)} />}
       {drafting && <DraftSheet scripts={list} onClose={() => setDrafting(false)} />}
     </Page>
@@ -249,7 +249,6 @@ export default defineWebModule({
   id: 'delegation',
   routes: [{ path: '/scripts', component: ScriptsPage, work: false }],
   commands: [
-    { id: 'delegation.scripts', label: 'Copy a Say-No Script', group: 'Delegation', run: () => '/scripts' },
     { id: 'delegation.script.new', label: 'New Say-No Script', group: 'Delegation', run: () => '/scripts?new=1' },
   ],
 });

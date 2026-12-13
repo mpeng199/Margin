@@ -22,13 +22,13 @@ import type { GoogleService } from '../google/manifest';
 
 const hhmm = z.string().regex(/^\d{2}:\d{2}$/);
 const settings = z.object({
-  mustDoCap: z.number().int().min(1).max(5).default(3).describe('Most must-dos per day beyond homework. Fewer priorities, more finished (Ivy Lee method).'),
+  mustDoCap: z.number().int().min(1).max(5).default(3).meta({ title: 'Must-Dos per Day' }).describe('Not counting homework. Fewer priorities, more finished (Ivy Lee method).'),
   deepBlockMin: z.number().int().min(60).max(90).default(75).describe('Length of the daily deep-work block, 60 to 90 minutes.'),
   messageSlots: z.object({
     afterSchool: hhmm.default('18:30'),
     atShutdown: hhmm.nullable().default(null),
   }).default({ afterSchool: '18:30', atShutdown: null })
-    .describe('Two batches for messages. Leave atShutdown null to use 15 minutes before the hard stop.'),
+    .meta({ title: 'Message Times', advanced: true }).describe('Two batches for messages. Leave atShutdown null to use 15 minutes before the hard stop.'),
   includeOverdue: z.boolean().default(true).describe('Count overdue tasks in today’s load.'),
 });
 export type PlanSettings = z.infer<typeof settings>;
@@ -427,6 +427,7 @@ const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export default defineModule({
   id: 'plan',
   name: 'Daily plan',
+  nav: [{ id: 'plan', label: 'Plan', icon: 'ListChecks', path: '/plan', section: 'more', order: 30, work: true, keywords: ['plan the day', 'triage', 'must-do', 'capacity', 'tomorrow'] }],
   description: 'Three must-dos and a plan that fits before your stop.',
   requires: ['day', 'todoist'],
   settings,
