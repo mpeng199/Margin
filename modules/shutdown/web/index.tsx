@@ -297,8 +297,10 @@ function DeadlinesStep({ s, d, set, ev }: P) {
 
 // ------------------------------------------------------------------ 6. phone, 7. complete, and any step added in Settings
 function PhoneStep({ d, set }: P) {
+  // Confirming is this step's answer, so it also moves on: one click, not confirm and then Continue.
   return (
-    <Button className="sd-phone" size="large" variant={d.phoneOut ? 'default' : 'primary'} icon={d.phoneOut ? 'Check' : 'Smartphone'} onClick={() => set((x) => ({ ...x, phoneOut: !x.phoneOut }))}>
+    <Button className="sd-phone" size="large" variant={d.phoneOut ? 'default' : 'primary'} icon={d.phoneOut ? 'Check' : 'Smartphone'}
+      onClick={() => set((x) => (x.phoneOut ? { ...x, phoneOut: false } : { ...x, phoneOut: true, step: x.step + 1 }))}>
       {d.phoneOut ? 'Phone Is Going Out' : 'Confirm Phone Is Going Out'}
     </Button>
   );

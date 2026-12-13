@@ -85,7 +85,7 @@ test('onboarding → daily loop → evening → morning → weekly review → pr
     for (const b of await page.getByRole('button', { name: 'Covered' }).all()) await b.click();
     for (const f of await page.getByLabel(/^Next action for /).all()) if (!(await f.inputValue())) await f.fill('Open the doc and write one sentence');
     const phone = page.getByRole('button', { name: 'Confirm Phone Is Going Out' });
-    if (await phone.isVisible()) await phone.click();
+    if (await phone.isVisible()) { await phone.click(); await page.waitForTimeout(250); continue; } // confirming moves on
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.waitForTimeout(250);
   }
