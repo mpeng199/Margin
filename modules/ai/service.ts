@@ -299,7 +299,8 @@ export function createAiService(ctx: Ctx) {
       if (!provider()) { if (crisis) return care(); throw new AiError('off', svc.offMessage(), 409); }
 
       try {
-        return await svc.runWithProvider(feature, input, calls, crisis);
+        const out = await svc.runWithProvider(feature, input, calls, crisis);
+        return crisis ? { ...out, careShown: true } : out; // Get help is open: the reply says so and offers the way there
       } catch (e) {
         if (crisis) { ctx.log.warn('ai call failed during a care response', (e as Error).message); return care(); }
         throw e;

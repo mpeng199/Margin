@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import { defineModule } from '../../src/core/types';
 import { addDays } from '../../src/core/time';
-import { KNOWN_MODELS } from '../../src/integrations/claude';
+import { KNOWN_MODELS, createScriptedProvider } from '../../src/integrations/claude';
 import { createAiService, FEATURES, KEY_ACCOUNT, type AiService } from './service';
 import { registerReadRoutes } from './read';
 
@@ -72,6 +72,15 @@ export default defineModule({
       }).parse(await c.req.json());
       return c.json({ ...ai().proposeFromMcp(body), message: 'Review it in Margin → Review changes. Nothing has been applied.' });
     });
+
+    // Dev daemon only (MARGIN_DEV=1): a scripted stand-in for Claude, so browser tests and demos run without an account.
+    if (ctx.dev) {
+      r.post('/dev/scripted', async (c) => {
+        const { on } = z.object({ on: z.boolean() }).parse(await c.req.json());
+        ai().useProvider(on ? createScriptedProvider() : null);
+        return c.json(await ai().status());
+      });
+    }
 
     registerReadRoutes(r, ctx);
   },

@@ -30,7 +30,7 @@ const CRISIS: RegExp[] = [
   /\bbetter off (dead|without me)\b/,
   /\bno (reason|point) (to|in) (live|living|go on|going on|being alive|anything)\b/,
   /\bcan't (do this|go on|take (it|this)) (anymore|any more|any longer)\b/,
-  /\b(i'm|i am|i feel|feel|feeling|everything's|everything is|it's|it is|life's|life is) (so |totally |completely |just )?hopeless\b/,
+  /\b(i'm|i am|i feel|feel|feels|feeling|everything's|everything is|it's|it is|life's|life is) (so |totally |completely |just )?hopeless\b/,
   /\bhopelessness\b/,
   /\bno hope\b/,
 ];
