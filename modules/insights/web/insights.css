@@ -24,7 +24,6 @@
 .ins-start-title { color: var(--ink); }
 .ins-start-more { margin-top: var(--s1); }
 .ins-start-msg:focus { outline: none; } /* focused only to read the new count after a check-in */
-.ins-start-step > .step { display: none; } /* Today's tile, pressed by the Check In button; its sheet still opens */
 
 /* Two rules with their sources behind one ⓘ. */
 .ins-why + .ins-why { margin-top: var(--s2); }

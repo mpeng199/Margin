@@ -169,9 +169,9 @@ export const defaultRules: RuleDef[] = [
     enabled: true,
     when: [{ condition: 'review.dread_high', params: { score: 7, weeks: 2 } }],
     then: [
-      { action: 'banner', params: { tone: 'amber', text: 'Dread has been 7 or higher for two weeks. Pick the function that weighs most and hand it over completely.' } },
+      { action: 'banner', params: { tone: 'amber', text: 'Dread has been 7 or higher for two weeks. Pick the responsibility that weighs most and hand it over completely.' } },
     ],
-    why: 'Dread and cynicism ease when the work itself changes. Delegating a whole function does that.',
+    why: 'Dread and cynicism ease when the work itself changes. Handing over a whole responsibility does that.',
     source: src.panagioti,
   },
   {
@@ -182,7 +182,7 @@ export const defaultRules: RuleDef[] = [
     then: [
       { action: 'banner', params: { tone: 'amber', text: '{detail} Pick the part of it you can hand over completely.' } },
     ],
-    why: 'A project that keeps spilling past the stop is bigger than its slot. Delegating the function frees the slot.',
+    why: 'A project that keeps spilling past the stop is bigger than its slot. Handing one of its responsibilities to someone else frees the slot.',
     source: src.panagioti,
   },
   {

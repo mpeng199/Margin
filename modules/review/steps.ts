@@ -21,7 +21,7 @@ export const DEFAULT_STEPS: (ReviewStep & { alias: RegExp })[] = [
   { id: 'wip', panel: 'wip', alias: /wip|status|limit/i, label: 'Check the WIP limit and project statuses',
     why: 'Carrying less beats coping better, so the number of active projects is capped.', source: 'Panagioti 2017' },
   { id: 'checkins', panel: 'checkins', alias: /check-?in|owner|deleg/i, label: 'Do the owner check-ins',
-    why: 'A written check-in is what keeps a delegated function from drifting back to you.', source: 'Panagioti 2017' },
+    why: 'A written check-in is what keeps a delegated responsibility from drifting back to you.', source: 'Panagioti 2017' },
   { id: 'deadlines', panel: 'deadlines', alias: /deadline/i, label: 'Review deadlines for the next 3 weeks',
     why: 'Looking three weeks out lets you choose what to work on before urgency chooses for you.', source: 'Zhu, Yang & Hsee 2018' },
   { id: 'rules', panel: 'rules', alias: /rule|outcome/i, label: 'Apply rule outcomes',

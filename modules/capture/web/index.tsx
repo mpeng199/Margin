@@ -63,7 +63,7 @@ function FromLastNight() {
     catch (e: any) { toast(e.message); }
   };
   return (
-    <Section title="From last night" why={`${items.length} captured after your stop`}>
+    <Section title="From last night" meta={`${items.length} captured after your stop`}>
       <Group>
         {items.map((i) => (
           <Item key={i.id}>

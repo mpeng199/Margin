@@ -12,7 +12,7 @@ import type { TodoistService, TaskMeta } from '../todoist/manifest';
 import type { Priority, Slot, TriageDecision } from './types';
 
 const fail = (message: string, status = 400) => Object.assign(new Error(message), { status });
-const nice = (date: ISODate) => fromISO(`${date}T12:00:00`).toFormat('EEE MMM d');
+const nice = (date: ISODate) => fromISO(`${date}T12:00:00`).toFormat('EEE, MMM d');
 const q = (s: string) => `“${s}”`;
 
 // ---------------------------------------------------------------------------------------------- slots
@@ -156,7 +156,7 @@ export function buildChanges(ctx: Ctx, plan: ReviewPlan): ProposedChange[] {
     if (e.toMillis() > stop.toMillis()) throw fail(`The block ${q(b.title)} ends after the stop (${stop.toFormat('h:mm a')}). Pick another slot.`, 409);
     out.push({
       kind: 'gcal.event.create',
-      title: `Block ${q(b.title)} ${s.setZone(getZone()).toFormat('EEE h:mm')}–${e.setZone(getZone()).toFormat('h:mm a')}`,
+      title: `Block ${q(b.title)} ${s.setZone(getZone()).toFormat('EEE, MMM d, h:mm')}–${e.setZone(getZone()).toFormat('h:mm a')}`,
       payload: { title: b.title, start: b.start, end: b.end, marginKind: 'block', marginRef: b.ref, description: b.description },
     });
   }

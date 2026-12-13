@@ -272,7 +272,7 @@ function Owners() {
   };
   return (
     <>
-      <p className="ob-lede">Delphic runs through owners so it fits in a 20-minute check-in plus 30 minutes of decisions on Sundays. Who owns each function?</p>
+      <p className="ob-lede">Delphic runs through owners so it fits in a 20-minute check-in plus 30 minutes of decisions on Sundays. Who owns each responsibility?</p>
       <Group>
         {DELPHIC_FUNCTIONS.map((f, i) => (
           <Item key={f}>

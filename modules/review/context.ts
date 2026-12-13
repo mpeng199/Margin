@@ -93,7 +93,7 @@ export function checkinsDue(ctx: Ctx) {
     if (!id || seen.has(id)) return [];
     seen.add(id);
     return [{
-      id, name: String(r.name ?? r.function ?? r.title ?? r.functionName ?? 'Function'),
+      id, name: String(r.name ?? r.function ?? r.title ?? r.functionName ?? 'Responsibility'),
       owner: (r.owner ?? r.ownerName ?? null) as string | null, projectName: (r.projectName ?? r.project ?? null) as string | null,
       due: (r.due ?? r.dueDate ?? null) as string | null,
     }];

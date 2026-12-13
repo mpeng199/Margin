@@ -455,7 +455,7 @@ export default defineModule({
             const date = b.start.slice(0, 10);
             const stop = day.anchors(date).effectiveStop;
             if (DateTime.fromISO(b.end).toMillis() > stop.toMillis()) throw new Error(`Block “${b.title}” ends after the hard stop (${stop.toFormat('h:mm a')}).`);
-            return { kind: 'gcal.event.create', title: `Block “${b.title}” ${DateTime.fromISO(b.start).setZone(getZone()).toFormat('EEE h:mm')}–${DateTime.fromISO(b.end).setZone(getZone()).toFormat('h:mm a')}`, payload: { title: b.title, start: b.start, end: b.end, marginKind: 'block', marginRef: b.taskId } };
+            return { kind: 'gcal.event.create', title: `Block “${b.title}” ${DateTime.fromISO(b.start).setZone(getZone()).toFormat('EEE, MMM d, h:mm')}–${DateTime.fromISO(b.end).setZone(getZone()).toFormat('h:mm a')}`, payload: { title: b.title, start: b.start, end: b.end, marginKind: 'block', marginRef: b.taskId } };
           });
         },
       },

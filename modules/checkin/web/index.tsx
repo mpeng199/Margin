@@ -127,7 +127,7 @@ function Form({ s, onDone }: { s: CheckinState; onDone: () => void }) {
             </div>
           </details>
           <div className="checkin-actions">
-            {energy == null && <span className="faint tiny" style={{ alignSelf: 'center', marginRight: 'var(--s3)' }}>Pick an energy level to save.</span>}
+            {energy == null && <span className="muted small" style={{ alignSelf: 'center', marginRight: 'var(--s3)' }}>Pick an energy level to save.</span>}
             <Button type="submit" variant="primary" disabled={energy == null || save.isPending}>Save Check-in</Button>
           </div>
       </form>
@@ -142,6 +142,19 @@ function CheckinWidget() {
   return s.submitted && !editing ? <Done s={s} onEdit={() => setEditing(true)} /> : <Section title="Morning check-in"><Group pad><Form s={s} onDone={() => setEditing(false)} /></Group></Section>;
 }
 
+/** The morning check-in as a sheet: Today's first step opens it, and so does Insights before its charts show. */
+export function CheckinSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const q = useApi<CheckinState>('/api/checkin/today');
+  const s = q.data;
+  if (!s) return null;
+  return (
+    <Sheet open={open} onClose={onClose} title="Morning check-in">
+      {s.submitted && <Notes s={s} />}
+      <Form s={s} onDone={onClose} />
+    </Sheet>
+  );
+}
+
 /** Today's first step: a tile that opens the check-in as a sheet. */
 function CheckinStep() {
   const q = useApi<CheckinState>('/api/checkin/today');
@@ -151,10 +164,7 @@ function CheckinStep() {
   return (
     <>
       <Step icon="Sun" title="Check In" state={s.submitted ? 'done' : 'todo'} status={s.summary ?? 'How did you sleep?'} cta="Start" onClick={() => setOpen(true)} />
-      <Sheet open={open} onClose={() => setOpen(false)} title="Morning check-in">
-        {s.submitted && <Notes s={s} />}
-        <Form s={s} onDone={() => setOpen(false)} />
-      </Sheet>
+      <CheckinSheet open={open} onClose={() => setOpen(false)} />
     </>
   );
 }

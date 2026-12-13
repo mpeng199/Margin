@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { keepPreviousData } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
-import { useLocation } from 'wouter';
 import { defineWebModule } from '@web/lib/module';
-import { webModule } from '@web/lib/webModule';
+import { CheckinSheet } from '../../checkin/web';
 import { Page } from '@web/app/Page';
 import { useApi } from '@web/lib/query';
 import { Button, Empty, Group, Section, Segmented, Spinner } from '@web/ui';
@@ -242,23 +241,15 @@ function Habits({ s }: { s: InsightsSummary }) {
 }
 
 /**
- * Fewer than 3 check-ins: one card in place of the empty charts. Check In opens the check-in sheet from
- * Today's step: the check-in module offers it only as that tile, so the tile is rendered hidden here and the
- * button presses it. Once today's check-in is in, the card says when the next one can happen.
+ * Fewer than 3 check-ins: one card in place of the empty charts. Check In opens the same check-in sheet as
+ * Today's first step. Once today's check-in is in, the card says when the next one can happen.
  */
 function FirstCheckins({ needed }: { needed: number }) {
   const today = useApi<{ submitted: boolean }>('/api/checkin/today');
   const submitted = today.data?.submitted;
-  const [, navigate] = useLocation();
-  const host = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
   const message = useRef<HTMLDivElement>(null);
   const was = useRef(submitted);
-  const CheckinStep = webModule('checkin')?.widgets?.step;
-  const open = () => {
-    const tile = host.current?.querySelector<HTMLButtonElement>('button.step');
-    if (tile) tile.click();
-    else navigate('/today');
-  };
   useEffect(() => {
     // Saving takes the focused button away; focus the card instead, so its new count is read out.
     if (was.current === false && submitted && document.activeElement === document.body) message.current?.focus();
@@ -269,14 +260,14 @@ function FirstCheckins({ needed }: { needed: number }) {
   return (
     <Section>
       <Group>
-        <Empty action={submitted === false ? <Button variant="primary" onClick={open}>Check In</Button> : undefined}>
+        <Empty action={submitted === false ? <Button variant="primary" onClick={() => setOpen(true)}>Check In</Button> : undefined}>
           <div className="ins-start-msg" ref={message} tabIndex={-1}>
             <h2 className="ins-start-title">Progress appears after {MIN_CHECKINS} check-ins.</h2>
             {(progress || after) && <p className="ins-start-more">{[progress, after].filter(Boolean).join(' ')}</p>}
           </div>
         </Empty>
       </Group>
-      {CheckinStep && <div className="ins-start-step" ref={host}><CheckinStep /></div>}
+      <CheckinSheet open={open} onClose={() => setOpen(false)} />
     </Section>
   );
 }

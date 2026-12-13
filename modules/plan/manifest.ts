@@ -110,7 +110,7 @@ export function createPlanService(ctx: Ctx) {
       source: 'user', title: `Block “${title}”`,
       changes: [{
         kind: 'gcal.event.create',
-        title: `Block “${title}” ${start.toFormat('EEE h:mm')}–${end.toFormat('h:mm a')}`,
+        title: `Block “${title}” ${start.toFormat('EEE, MMM d, h:mm')}–${end.toFormat('h:mm a')}`,
         payload: { title, start: start.toISO(), end: end.toISO(), marginKind: 'block', marginRef: ref },
       }],
     });

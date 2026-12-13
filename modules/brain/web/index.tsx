@@ -505,7 +505,7 @@ function TodayNotes() {
   const notes = q.data?.notes ?? [];
   if (!notes.length) return null;
   return (
-    <Section title="From your notes" why="Named in today’s plans">
+    <Section title="From your notes" meta="Named in today’s plans">
       <Group>
         {notes.map((n) => (
           <Item key={n.id} onClick={() => navigate(`/brain/${n.id}`)}>
