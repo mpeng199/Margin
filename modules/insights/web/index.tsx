@@ -1,12 +1,15 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { keepPreviousData } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
+import { useLocation } from 'wouter';
 import { defineWebModule } from '@web/lib/module';
+import { webModule } from '@web/lib/webModule';
 import { Page } from '@web/app/Page';
 import { useApi } from '@web/lib/query';
-import { Section, Segmented, Spinner } from '@web/ui';
+import { Button, Empty, Group, Section, Segmented, Spinner } from '@web/ui';
 import { fmtDur } from '@web/lib/format';
 import type { InsightsSummary, SectionKey } from '../build';
+import { MIN_CHECKINS } from '../aggregate';
 import { C1, C2, C3, CGRAY, ChartCard, ColumnChart, DotPlot, HBarChart, LineChart } from './charts';
 import './insights.css';
 
@@ -37,16 +40,26 @@ const tbl = (columns: string[], rows: (string | number | null)[][]) => (rows.len
 const Cards = ({ children }: { children: ReactNode }) => <div className="ins-grid">{children}</div>;
 const None = ({ children }: { children?: ReactNode }) => <p className="ins-empty">{children}</p>;
 
-/** One section: the charts when the data is there, otherwise the honest reason it isn't. */
-function Block({ k, s, title, why, children }: { k: SectionKey; s: InsightsSummary; title: string; why?: string; children: ReactNode }) {
+/**
+ * One section: the charts when the data is there, otherwise the honest reason it isn't. `why` (behind the ⓘ)
+ * is only for a rule with its source; plain explanations are a caption under the chart instead.
+ */
+function Block({ k, s, title, why, caption, children }: { k: SectionKey; s: InsightsSummary; title: string; why?: ReactNode; caption?: ReactNode; children: ReactNode }) {
   const reason = s.missing[k] ? `This needs ${s.missing[k]}. Turn it on in Settings → Features.`
     : s.failed.includes(k) ? 'This section couldn’t load. Try again in a moment.' : null;
   return (
-    <Section title={title} why={why}>
+    <Section title={title} why={why} footer={reason ? undefined : caption}>
       {reason ? <div className="ins-card"><None>{reason}</None></div> : children}
     </Section>
   );
 }
+
+const SLEEP_WHY = (
+  <>
+    <p className="ins-why">Teens 13–18 need 8–10 hours a night (Paruthi 2016).</p>
+    <p className="ins-why">Wake no more than 1.5 hours later on weekends: a big shift acts like jet lag on Monday morning (Wittmann 2006).</p>
+  </>
+);
 
 function Sleep({ s }: { s: InsightsSummary }) {
   const d = s.sleep;
@@ -62,7 +75,7 @@ function Sleep({ s }: { s: InsightsSummary }) {
   const wMin = Math.min(...wakes.map((n) => n.wakeMin!)), wMax = Math.max(...wakes.map((n) => n.wakeMin!));
   const yMin = Math.max(0, Math.floor((wMin - 30) / 60) * 60), yMax = Math.ceil((wMax + 30) / 60) * 60;
   return (
-    <Block k="sleep" s={s} title="Sleep" why="Teens 13–18 need 8–10 hours a night (Paruthi 2016).">
+    <Block k="sleep" s={s} title="Sleep" why={SLEEP_WHY}>
       {d && (
         <Cards>
           <ChartCard title="Sleep duration" summary={d.summary.sleep}
@@ -98,7 +111,8 @@ function Energy({ s }: { s: InsightsSummary }) {
   const rated = weekly.some((w) => w.energy !== null || w.dread !== null || w.effective !== null);
   const rate = (n: number | null) => (n === null ? null : String(n));
   return (
-    <Block k="energy" s={s} title="Energy and weekly ratings" why="Your own ratings, 0 to 10. Read them as a trend, not a score.">
+    <Block k="energy" s={s} title="Energy and weekly ratings"
+      caption={d && (d.daily.length > 0 || rated) ? 'Your own ratings, 0 to 10. Read them as a trend, not a score.' : undefined}>
       {d && (
         <Cards>
           <ChartCard title="Energy each morning" summary={d.summary.daily}
@@ -112,7 +126,7 @@ function Energy({ s }: { s: InsightsSummary }) {
             legend={[{ name: 'Energy', color: C1, shape: 'line' }, { name: 'Dread', color: C2, shape: 'line' }, { name: 'Effective', color: C3, shape: 'line' }]}
             table={tbl(['Week', 'Energy', 'Dread', 'Effective'], weekly.map((w) => [weekOf(w.weekStart), rate(w.energy), rate(w.dread), rate(w.effective)]))}>
             {!rated ? <None>Finish a weekly review and this fills in.</None> : (
-              <LineChart ariaLabel="Weekly energy, dread and effectiveness ratings, 0 to 10" labels={weekly.map((w) => w.weekStart)} tipTitle={(i) => weekOf(weekly[i].weekStart)} xLabel={(i) => shortDay(weekly[i].weekStart)}
+              <LineChart ariaLabel="Weekly energy, dread and effectiveness ratings, 0 to 10" labels={weekly.map((w) => w.weekStart)} tipTitle={(i) => weekOf(weekly[i].weekStart)} xLabel={(i) => shortDay(weekly[i].weekStart)} emptyText="not rated"
                 series={[
                   { id: 'energy', name: 'Energy', color: C1, points: weekly.map((w) => w.energy) },
                   { id: 'dread', name: 'Dread', color: C2, points: weekly.map((w) => w.dread) },
@@ -148,9 +162,10 @@ function Stops({ s }: { s: InsightsSummary }) {
 function Carry({ s }: { s: InsightsSummary }) {
   const d = s.carry;
   return (
-    <Block k="carry" s={s} title="Carry-overs" why="Tasks you moved to another day, counted by the week they moved.">
+    <Block k="carry" s={s} title="Carry-overs">
       {d && (
         <ChartCard title="Tasks carried to another day" summary={d.summary} legend={[{ name: 'Carry-overs', color: C1 }, { name: 'Tasks reaching 3 carries', color: C2 }]}
+          note="Counted by the week they moved."
           table={tbl(['Week', 'Carry-overs', 'Tasks', 'Reached 3'], d.weeks.map((w) => [weekOf(w.weekStart), w.carries, w.tasks, w.hit3]))}>
           {d.carries === 0 ? <None /> /* the summary already says none were carried */ : (
             <ColumnChart ariaLabel="Carry-overs per week, and tasks reaching three carries" mode="group" yFormat={String} valueFormat={(n) => String(n)}
@@ -166,7 +181,7 @@ function Carry({ s }: { s: InsightsSummary }) {
 function MustDos({ s }: { s: InsightsSummary }) {
   const d = s.mustDo;
   return (
-    <Block k="mustDo" s={s} title="Must-dos" why="Each task counts once, on its latest date.">
+    <Block k="mustDo" s={s} title="Must-dos">
       {d && (
         <ChartCard title="Must-do completion" summary={d.summary} note={d.note}
           legend={[{ name: 'Done on the day', color: C1 }, { name: 'Done later', color: C2 }, { name: 'Still open', color: CGRAY }]}
@@ -186,10 +201,10 @@ function Projects({ s }: { s: InsightsSummary }) {
   const d = s.projects;
   const budgeted = !!d?.rows.some((r) => r.budgetMin);
   return (
-    <Block k="projects" s={s} title="Time per project" why="Focus timer plus calendar sessions that have already happened.">
+    <Block k="projects" s={s} title="Time per project">
       {d && (
         <ChartCard title="Hours by project" summary={d.summary} legend={[{ name: 'Focus timer', color: C1 }, { name: 'Calendar sessions', color: C2 }]}
-          note={budgeted ? `The dark tick is the project’s weekly time budget across ${count(d.weeks, 'week')}.` : undefined}
+          note={`Focus timer plus calendar sessions that have already happened.${budgeted ? ` The dark tick is the project’s weekly time budget across ${count(d.weeks, 'week')}.` : ''}`}
           table={tbl(['Project', 'Focus', 'Calendar', 'Total', 'Budget'], d.rows.map((r) => [r.name, fmtDur(r.focusMin), fmtDur(r.eventMin), fmtDur(r.totalMin), r.budgetMin ? fmtDur(r.budgetMin) : null]))}>
           {d.rows.length === 0 ? <None>Start a focus timer on a project and this fills in.</None> : (
             <HBarChart ariaLabel="Hours per project, split into focus timer and calendar sessions" xFormat={(n) => `${n}h`} valueFormat={hours}
@@ -210,9 +225,10 @@ function Habits({ s }: { s: InsightsSummary }) {
   const any = !!d?.rows.some((r) => r.d14 !== null || r.d28 !== null);
   const pct = (n: number | null) => (n === null ? null : `${n}%`);
   return (
-    <Block k="habits" s={s} title="Habits" why="Consistency over the last 14 and 28 days.">
+    <Block k="habits" s={s} title="Habits">
       {d && (
         <ChartCard title="Habit consistency" summary={d.summary} legend={[{ name: 'Last 14 days', color: C1 }, { name: 'Last 28 days', color: C2 }]}
+          note="Days done out of days scheduled, over the last 14 and 28 days."
           table={tbl(['Habit', '14 days', '28 days'], d.rows.map((r) => [r.name, pct(r.d14), pct(r.d28)]))}>
           {d.rows.length === 0 ? <None>Add a habit and log it for a few days; this fills in.</None>
             : !any ? <None>Log a habit for a few days and this fills in.</None> : (
@@ -225,15 +241,58 @@ function Habits({ s }: { s: InsightsSummary }) {
   );
 }
 
+/**
+ * Fewer than 3 check-ins: one card in place of the empty charts. Check In opens the check-in sheet from
+ * Today's step: the check-in module offers it only as that tile, so the tile is rendered hidden here and the
+ * button presses it. Once today's check-in is in, the card says when the next one can happen.
+ */
+function FirstCheckins({ needed }: { needed: number }) {
+  const today = useApi<{ submitted: boolean }>('/api/checkin/today');
+  const submitted = today.data?.submitted;
+  const [, navigate] = useLocation();
+  const host = useRef<HTMLDivElement>(null);
+  const message = useRef<HTMLDivElement>(null);
+  const was = useRef(submitted);
+  const CheckinStep = webModule('checkin')?.widgets?.step;
+  const open = () => {
+    const tile = host.current?.querySelector<HTMLButtonElement>('button.step');
+    if (tile) tile.click();
+    else navigate('/today');
+  };
+  useEffect(() => {
+    // Saving takes the focused button away; focus the card instead, so its new count is read out.
+    if (was.current === false && submitted && document.activeElement === document.body) message.current?.focus();
+    was.current = submitted;
+  }, [submitted]);
+  const after = submitted ? 'The next one is tomorrow morning.' : '';
+  const progress = needed < MIN_CHECKINS ? `${needed} more to go.` : '';
+  return (
+    <Section>
+      <Group>
+        <Empty action={submitted === false ? <Button variant="primary" onClick={open}>Check In</Button> : undefined}>
+          <div className="ins-start-msg" ref={message} tabIndex={-1}>
+            <h2 className="ins-start-title">Progress appears after {MIN_CHECKINS} check-ins.</h2>
+            {(progress || after) && <p className="ins-start-more">{[progress, after].filter(Boolean).join(' ')}</p>}
+          </div>
+        </Empty>
+      </Group>
+      {CheckinStep && <div className="ins-start-step" ref={host}><CheckinStep /></div>}
+    </Section>
+  );
+}
+
 function InsightsPage() {
   const [range, setRange] = useState<Range>('8');
   const q = useApi<InsightsSummary>(`/api/insights/summary?weeks=${range}`, { placeholderData: keepPreviousData });
   const s = q.data;
+  const waiting = !!s && s.checkinsNeeded > 0;
   return (
-    <Page title="Insights" subtitle={s ? `${shortDay(s.from)} – ${shortDay(s.to)}` : undefined} width="wide"
-      actions={<Segmented<Range> label="Range" value={range} options={RANGES} onChange={setRange} />}>
+    <Page title="Insights" subtitle={s && !waiting ? `${shortDay(s.from)} – ${shortDay(s.to)}` : undefined} width="wide"
+      actions={waiting ? undefined : <Segmented<Range> label="Range" value={range} options={RANGES} onChange={setRange} />}>
       {!s ? (
         <div className="empty">{q.isError ? 'Insights didn’t load. Try again in a moment.' : <Spinner />}</div>
+      ) : waiting ? (
+        <FirstCheckins needed={s.checkinsNeeded} />
       ) : (
         <>
           <Sleep s={s} />

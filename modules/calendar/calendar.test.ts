@@ -3,7 +3,7 @@ import { testApp } from '../../tests/helpers';
 import { at, addDays, weekday } from '../../src/core/time';
 import type { GoogleService } from '../google/manifest';
 import { buildRange, type RangeResult } from './manifest';
-import { GRID_START_MIN, layoutDay, monthGrid, shiftMonth, wallMinutes, weekDates, yPx, type LayoutItem } from './layout';
+import { GRID_START_MIN, layoutDay, monthGrid, shiftMonth, stopLabels, wallMinutes, weekDates, yPx, type LayoutItem } from './layout';
 
 const ev = (id: string, date: string, from: string, to: string, extra: Partial<LayoutItem> = {}): LayoutItem => ({
   id, start: at(date, from).toISO()!, end: at(date, to).toISO()!, allDay: false, ...extra,
@@ -73,6 +73,18 @@ describe('calendar layout model', () => {
     expect(p.c).toEqual([2, 3]);
     expect(p.back[1]).toBe(3); // overlaps c, so it stays in the same cluster
     expect(p.solo).toEqual([0, 1]);
+  });
+
+  it('labels the stop line once a week, then only on days whose stop differs from the day before', () => {
+    // Sat Oct 31 (EDT) to Thu Nov 5 (EST): 9:00 PM on both sides of the change is one label.
+    const days = ['2026-10-31', '2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05'];
+    const stops = ['21:00', '21:00', '21:00', '21:30', '21:30', '21:00'];
+    const mins = days.map((d, i) => layoutDay(d, [], at(d, stops[i]).toISO()).stopMin);
+    expect(mins).toEqual([1260, 1260, 1260, 1290, 1290, 1260]);
+    expect(stopLabels(mins)).toEqual([true, false, false, true, false, true]);
+    // A day without a line (a stop after midnight) labels the next line again.
+    expect(stopLabels([null, 1260, 1260, null, 1260])).toEqual([false, true, false, false, true]);
+    expect(stopLabels([])).toEqual([]);
   });
 
   it('builds week and month grids on the right boundaries', () => {

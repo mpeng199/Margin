@@ -6,8 +6,11 @@
  *
  * Colors are CSS custom properties (--viz-1..3, --viz-surface) defined in insights.css for light and dark.
  * No imports from the app shell, so these render anywhere (and server-side in tests).
+ *
+ * Screen readers: each svg is a named group, its axes and drawn marks are hidden, and every day, week or
+ * project is a named image that takes focus (useMarks), so the values are reachable one by one.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 export const C1 = 'var(--viz-1)';
 export const C2 = 'var(--viz-2)';
@@ -53,6 +56,33 @@ function useWidth(initial = 640) {
   }, []);
   return [ref, w] as const;
 }
+
+/**
+ * Focus for a chart's marks: one tab stop per chart (the mark at `initial` until another one is focused);
+ * arrow keys, Home and End move focus along the marks, which shows each one's tooltip; Escape hides it.
+ * `vertical` charts (rows) also step with the up and down arrows.
+ */
+function useMarks(count: number, initial: number, vertical = false) {
+  const refs = useRef<(SVGElement | null)[]>([]);
+  const [current, setCurrent] = useState<number | null>(null);
+  const stop = current !== null && current < count ? current : Math.max(0, Math.min(count - 1, initial));
+  return (i: number, label: string, show: () => void, hide: () => void) => ({
+    ref: (el: SVGElement | null) => { refs.current[i] = el; },
+    role: 'img',
+    'aria-label': label,
+    tabIndex: i === stop ? 0 : -1,
+    onFocus: () => { setCurrent(i); show(); },
+    onBlur: hide,
+    onKeyDown: (e: KeyboardEvent<SVGElement>) => {
+      const back = e.key === 'ArrowLeft' || (vertical && e.key === 'ArrowUp');
+      const fwd = e.key === 'ArrowRight' || (vertical && e.key === 'ArrowDown');
+      const to = back ? i - 1 : fwd ? i + 1 : e.key === 'Home' ? 0 : e.key === 'End' ? count - 1 : null;
+      if (to !== null) { e.preventDefault(); refs.current[Math.max(0, Math.min(count - 1, to))]?.focus(); }
+      else if (e.key === 'Escape') hide();
+    },
+  });
+}
+const lastIndex = <T,>(xs: T[], has: (x: T) => boolean) => { for (let i = xs.length - 1; i >= 0; i--) if (has(xs[i])) return i; return xs.length - 1; };
 
 /* ---------------------------------------------------------------- frame, legend, tooltip, table */
 export interface LegendItem { name: string; color: string; shape?: 'rect' | 'line' | 'dot' | 'ring' | 'tick' }
@@ -172,7 +202,11 @@ export function ColumnChart({ data, series, mode = 'stack', height = 200, yMax, 
   const k = series.length;
   const bw = mode === 'stack' ? Math.min(24, Math.max(2, step * 0.72)) : Math.min(24, Math.max(2, (step * 0.72 - (k - 1) * 2) / k));
   const groupW = mode === 'stack' ? bw : k * bw + (k - 1) * 2;
-  const focusable = n <= 30;
+  const mark = useMarks(n, lastIndex(data, (d) => d.values.some((v) => v != null)));
+  const label = (d: ColumnDatum) => {
+    const parts = d.values.flatMap((v, j) => (v == null ? [] : [`${series[j].name} ${valueFormat(v, j)}`]));
+    return `${d.title}: ${parts.length ? parts.join(', ') : 'nothing logged'}`;
+  };
 
   const show = (i: number, pos?: { x: number; y: number }) => {
     const d = data[i];
@@ -187,50 +221,52 @@ export function ColumnChart({ data, series, mode = 'stack', height = 200, yMax, 
 
   return (
     <div className="ins-plot" ref={ref}>
-      <svg width={width} height={height} role="img" aria-label={ariaLabel}>
-        {band && <rect x={m.l} y={y(band.to)} width={pw} height={y(band.from) - y(band.to)} fill={C1} opacity="0.09" />}
-        {scale.ticks.map((t) => (
-          <g key={t}>
-            <line x1={m.l} x2={m.l + pw} y1={y(t)} y2={y(t)} stroke={t === 0 ? 'var(--line-strong)' : 'var(--line)'} strokeWidth="1" />
-            <text x={m.l - 6} y={y(t)} textAnchor="end" dominantBaseline="middle" className="ins-axis num">{yFormat(t)}</text>
-          </g>
-        ))}
-        {band && <text x={m.l + pw - 4} y={y(band.to) + 13} textAnchor="end" className="ins-axis">{band.label}</text>}
-        {active !== null && <rect x={m.l + step * active} y={m.t} width={step} height={ph} fill="var(--bg-hover)" />}
-        {data.map((d, i) => {
-          const cx = m.l + step * (i + 0.5);
-          if (mode === 'stack') {
-            const live = d.values.map((v, j) => ({ v: v ?? 0, j })).filter((s) => s.v > 0);
-            let cum = 0;
-            return live.map((s, idx) => {
-              const top = y(cum + s.v), bottom = y(cum);
-              cum += s.v;
-              const isTop = idx === live.length - 1;
-              const yy = isTop ? top : top + 2; // 2px surface gap under the segment above
-              const h = Math.max(1, bottom - yy);
-              return isTop
-                ? <path key={`${d.key}-${s.j}`} d={roundTop(cx - bw / 2, yy, bw, h)} fill={series[s.j].color} />
-                : <rect key={`${d.key}-${s.j}`} x={cx - bw / 2} y={yy} width={bw} height={h} fill={series[s.j].color} />;
+      <svg width={width} height={height} role="group" aria-label={ariaLabel}>
+        <g aria-hidden="true">
+          {band && <rect x={m.l} y={y(band.to)} width={pw} height={y(band.from) - y(band.to)} fill={C1} opacity="0.09" />}
+          {scale.ticks.map((t) => (
+            <g key={t}>
+              <line x1={m.l} x2={m.l + pw} y1={y(t)} y2={y(t)} stroke={t === 0 ? 'var(--line-strong)' : 'var(--line)'} strokeWidth="1" />
+              <text x={m.l - 6} y={y(t)} textAnchor="end" dominantBaseline="middle" className="ins-axis num">{yFormat(t)}</text>
+            </g>
+          ))}
+          {band && <text x={m.l + pw - 4} y={y(band.to) + 13} textAnchor="end" className="ins-axis">{band.label}</text>}
+          {active !== null && <rect x={m.l + step * active} y={m.t} width={step} height={ph} fill="var(--bg-hover)" />}
+          {data.map((d, i) => {
+            const cx = m.l + step * (i + 0.5);
+            if (mode === 'stack') {
+              const live = d.values.map((v, j) => ({ v: v ?? 0, j })).filter((s) => s.v > 0);
+              let cum = 0;
+              return live.map((s, idx) => {
+                const top = y(cum + s.v), bottom = y(cum);
+                cum += s.v;
+                const isTop = idx === live.length - 1;
+                const yy = isTop ? top : top + 2; // 2px surface gap under the segment above
+                const h = Math.max(1, bottom - yy);
+                return isTop
+                  ? <path key={`${d.key}-${s.j}`} d={roundTop(cx - bw / 2, yy, bw, h)} fill={series[s.j].color} />
+                  : <rect key={`${d.key}-${s.j}`} x={cx - bw / 2} y={yy} width={bw} height={h} fill={series[s.j].color} />;
+              });
+            }
+            return d.values.map((v, j) => {
+              if (!v || v <= 0) return null;
+              const x0 = cx - groupW / 2 + j * (bw + 2);
+              return <path key={`${d.key}-${j}`} d={roundTop(x0, y(v), bw, y(0) - y(v))} fill={series[j].color} />;
             });
-          }
-          return d.values.map((v, j) => {
-            if (!v || v <= 0) return null;
-            const x0 = cx - groupW / 2 + j * (bw + 2);
-            return <path key={`${d.key}-${j}`} d={roundTop(x0, y(v), bw, y(0) - y(v))} fill={series[j].color} />;
-          });
-        })}
-        {labelLast && lastIdx >= 0 && (
-          <text x={Math.min(m.l + step * (lastIdx + 0.5), width - 22)} y={y(tops[lastIdx]) - 5} textAnchor="middle" className="ins-label num">
-            {valueFormat(mode === 'stack' ? tops[lastIdx] : tops[lastIdx], 0)}
-          </text>
-        )}
-        {xLabels(data.map((d, i) => ({ x: m.l + step * (i + 0.5), label: d.label }))).map((l) => (
-          <text key={l.x} x={l.x} y={height - 6} textAnchor="middle" className="ins-axis">{l.label}</text>
-        ))}
+          })}
+          {labelLast && lastIdx >= 0 && (
+            <text x={Math.min(m.l + step * (lastIdx + 0.5), width - 22)} y={y(tops[lastIdx]) - 5} textAnchor="middle" className="ins-label num">
+              {valueFormat(mode === 'stack' ? tops[lastIdx] : tops[lastIdx], 0)}
+            </text>
+          )}
+          {xLabels(data.map((d, i) => ({ x: m.l + step * (i + 0.5), label: d.label }))).map((l) => (
+            <text key={l.x} x={l.x} y={height - 6} textAnchor="middle" className="ins-axis">{l.label}</text>
+          ))}
+        </g>
         {data.map((d, i) => (
           <rect key={`hit-${d.key}`} x={m.l + step * i} y={m.t} width={step} height={ph} fill="transparent"
-            tabIndex={focusable ? 0 : undefined} aria-label={focusable ? `${d.title}: ${d.values.map((v, j) => (v == null ? '' : `${series[j].name} ${valueFormat(v, j)}`)).filter(Boolean).join(', ')}` : undefined}
-            onPointerMove={(e) => show(i, at(e, ref.current))} onPointerLeave={hide} onFocus={() => show(i)} onBlur={hide} />
+            {...mark(i, label(d), () => show(i), hide)}
+            onPointerMove={(e) => show(i, at(e, ref.current))} onPointerLeave={hide} />
         ))}
       </svg>
       <Tooltip tip={tip} width={width} />
@@ -240,7 +276,7 @@ export function ColumnChart({ data, series, mode = 'stack', height = 200, yMax, 
 
 /* ---------------------------------------------------------------- lines */
 export interface LineSeries { id: string; name: string; color: string; points: (number | null)[] }
-export function LineChart({ series, labels, yMin = 0, yMax = 10, yTicks, yFormat = String, valueFormat = String, height = 200, ariaLabel, tipTitle, xLabel }: {
+export function LineChart({ series, labels, yMin = 0, yMax = 10, yTicks, yFormat = String, valueFormat = String, height = 200, ariaLabel, tipTitle, xLabel, emptyText = 'nothing logged' }: {
   series: LineSeries[];
   /** One entry per x position. */
   labels: string[];
@@ -251,6 +287,8 @@ export function LineChart({ series, labels, yMin = 0, yMax = 10, yTicks, yFormat
   ariaLabel: string;
   tipTitle: (i: number) => string;
   xLabel?: (i: number) => string | undefined;
+  /** Read out for an x position with no values. */
+  emptyText?: string;
 }) {
   const [ref, width] = useWidth();
   const [active, setActive] = useState<number | null>(null);
@@ -276,44 +314,52 @@ export function LineChart({ series, labels, yMin = 0, yMax = 10, yTicks, yFormat
     x: x(active), y: m.t + ph * 0.3, title: tipTitle(active),
     rows: live.flatMap((s) => (s.points[active] == null ? [] : [{ name: s.name, value: valueFormat(s.points[active]!), color: s.color, mark: 'line' as const }])),
   };
+  const positions = labels.map((_, i) => i);
+  const mark = useMarks(n, lastIndex(positions, (i) => live.some((s) => s.points[i] != null)));
+  const label = (i: number) => {
+    const parts = live.flatMap((s) => (s.points[i] == null ? [] : [`${s.name} ${valueFormat(s.points[i]!)}`]));
+    return `${tipTitle(i)}: ${parts.length ? parts.join(', ') : emptyText}`;
+  };
+  /** Each x position owns the strip halfway to its neighbours, so a day can take focus. */
+  const edge = (i: number) => (i <= 0 ? m.l : i >= n ? m.l + pw : (x(i - 1) + x(i)) / 2);
 
   return (
     <div className="ins-plot" ref={ref}>
-      <svg width={width} height={height} role="img" aria-label={ariaLabel} tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowLeft') { e.preventDefault(); setActive((a) => Math.max(0, (a ?? n) - 1)); }
-          else if (e.key === 'ArrowRight') { e.preventDefault(); setActive((a) => Math.min(n - 1, (a ?? -1) + 1)); }
-          else if (e.key === 'Escape') setActive(null);
-        }}
-        onFocus={() => setActive((a) => a ?? n - 1)} onBlur={() => setActive(null)}
+      <svg width={width} height={height} role="group" aria-label={ariaLabel}
         onPointerMove={(e) => setActive(nearest(at(e, ref.current).x))} onPointerLeave={() => setActive(null)}>
-        {ticks.map((t) => (
-          <g key={t}>
-            <line x1={m.l} x2={m.l + pw} y1={y(t)} y2={y(t)} stroke={t === yMin ? 'var(--line-strong)' : 'var(--line)'} strokeWidth="1" />
-            <text x={m.l - 6} y={y(t)} textAnchor="end" dominantBaseline="middle" className="ins-axis num">{yFormat(t)}</text>
-          </g>
-        ))}
-        {xLabels(labels.map((_, i) => ({ x: x(i), label: xLabel ? xLabel(i) : labels[i] }))).map((l) => (
-          <text key={l.x} x={l.x} y={height - 6} textAnchor="middle" className="ins-axis">{l.label}</text>
-        ))}
-        {active !== null && <line x1={x(active)} x2={x(active)} y1={m.t} y2={m.t + ph} stroke="var(--line-strong)" strokeWidth="1" />}
-        {live.map((s) => {
-          const segs: string[] = [];
-          let cur = '';
-          s.points.forEach((p, i) => {
-            if (p === null) { if (cur) segs.push(cur); cur = ''; return; }
-            cur += `${cur ? 'L' : 'M'}${x(i)},${y(p)}`;
-          });
-          if (cur) segs.push(cur);
-          return (
-            <g key={s.id}>
-              {segs.map((d, i) => <path key={i} d={d} fill="none" stroke={s.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />)}
-              {s.points.map((p, i) => (p === null ? null : <circle key={i} cx={x(i)} cy={y(p)} r="4" fill={s.color} stroke={SURFACE} strokeWidth="2" />))}
+        <g aria-hidden="true">
+          {ticks.map((t) => (
+            <g key={t}>
+              <line x1={m.l} x2={m.l + pw} y1={y(t)} y2={y(t)} stroke={t === yMin ? 'var(--line-strong)' : 'var(--line)'} strokeWidth="1" />
+              <text x={m.l - 6} y={y(t)} textAnchor="end" dominantBaseline="middle" className="ins-axis num">{yFormat(t)}</text>
             </g>
-          );
-        })}
-        {direct && separate && ends.map(({ s, i }) => (
-          <text key={s.id} x={x(i) + 12} y={y(s.points[i]!)} dominantBaseline="middle" className="ins-label">{s.name} {valueFormat(s.points[i]!)}</text>
+          ))}
+          {xLabels(labels.map((_, i) => ({ x: x(i), label: xLabel ? xLabel(i) : labels[i] }))).map((l) => (
+            <text key={l.x} x={l.x} y={height - 6} textAnchor="middle" className="ins-axis">{l.label}</text>
+          ))}
+          {active !== null && <line x1={x(active)} x2={x(active)} y1={m.t} y2={m.t + ph} stroke="var(--line-strong)" strokeWidth="1" />}
+          {live.map((s) => {
+            const segs: string[] = [];
+            let cur = '';
+            s.points.forEach((p, i) => {
+              if (p === null) { if (cur) segs.push(cur); cur = ''; return; }
+              cur += `${cur ? 'L' : 'M'}${x(i)},${y(p)}`;
+            });
+            if (cur) segs.push(cur);
+            return (
+              <g key={s.id}>
+                {segs.map((d, i) => <path key={i} d={d} fill="none" stroke={s.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />)}
+                {s.points.map((p, i) => (p === null ? null : <circle key={i} cx={x(i)} cy={y(p)} r="4" fill={s.color} stroke={SURFACE} strokeWidth="2" />))}
+              </g>
+            );
+          })}
+          {direct && separate && ends.map(({ s, i }) => (
+            <text key={s.id} x={x(i) + 12} y={y(s.points[i]!)} dominantBaseline="middle" className="ins-label">{s.name} {valueFormat(s.points[i]!)}</text>
+          ))}
+        </g>
+        {positions.map((i) => (
+          <rect key={labels[i]} x={edge(i)} y={m.t} width={Math.max(1, edge(i + 1) - edge(i))} height={ph} fill="transparent"
+            {...mark(i, label(i), () => setActive(i), () => setActive(null))} />
         ))}
       </svg>
       <Tooltip tip={tip} width={width} />
@@ -350,30 +396,34 @@ export function DotPlot({ count, dots, xTicks, yMin, yMax, yStep, yFormat, kinds
     return best;
   };
   const showDot = (d: DotDatum | null) => setTip(d ? { x: x(d.i), y: y(d.v), title: d.title, rows: [{ name: d.kind === 0 ? kinds[0] : kinds[1], value: d.text, color: C1, mark: d.kind === 0 ? 'dot' : 'ring' }] } : null);
+  const ordered = [...dots].sort((a, b) => a.i - b.i);
+  const mark = useMarks(ordered.length, ordered.length - 1);
 
   return (
     <div className="ins-plot" ref={ref}>
-      <svg width={width} height={height} role="img" aria-label={ariaLabel} onPointerMove={(e) => { const p = at(e, ref.current); showDot(find(p.x, p.y)); }} onPointerLeave={() => setTip(null)}>
-        {ticks.map((t) => (
-          <g key={t}>
-            <line x1={m.l} x2={m.l + pw} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeWidth="1" />
-            <text x={m.l - 6} y={y(t)} textAnchor="end" dominantBaseline="middle" className="ins-axis num">{yFormat(t)}</text>
-          </g>
-        ))}
-        {xLabels(xTicks.map((t) => ({ x: x(t.i), label: t.label }))).map((l) => (
-          <text key={l.x} x={l.x} y={height - 6} textAnchor="middle" className="ins-axis">{l.label}</text>
-        ))}
-        {refLine && (
-          <g>
-            <line x1={m.l} x2={m.l + pw} y1={y(refLine.v)} y2={y(refLine.v)} stroke="var(--line-strong)" strokeWidth="1" />
-            <text x={m.l + pw - 2} y={y(refLine.v) - 5} textAnchor="end" className="ins-axis">{refLine.label}</text>
-          </g>
-        )}
-        {dots.map((d) => (d.kind === 0
-          ? <circle key={d.i} cx={x(d.i)} cy={y(d.v)} r="4" fill={C1} stroke={SURFACE} strokeWidth="2" />
-          : <circle key={d.i} cx={x(d.i)} cy={y(d.v)} r="3.5" fill={SURFACE} stroke={C1} strokeWidth="2" />))}
+      <svg width={width} height={height} role="group" aria-label={ariaLabel} onPointerMove={(e) => { const p = at(e, ref.current); showDot(find(p.x, p.y)); }} onPointerLeave={() => setTip(null)}>
+        <g aria-hidden="true">
+          {ticks.map((t) => (
+            <g key={t}>
+              <line x1={m.l} x2={m.l + pw} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeWidth="1" />
+              <text x={m.l - 6} y={y(t)} textAnchor="end" dominantBaseline="middle" className="ins-axis num">{yFormat(t)}</text>
+            </g>
+          ))}
+          {xLabels(xTicks.map((t) => ({ x: x(t.i), label: t.label }))).map((l) => (
+            <text key={l.x} x={l.x} y={height - 6} textAnchor="middle" className="ins-axis">{l.label}</text>
+          ))}
+          {refLine && (
+            <g>
+              <line x1={m.l} x2={m.l + pw} y1={y(refLine.v)} y2={y(refLine.v)} stroke="var(--line-strong)" strokeWidth="1" />
+              <text x={m.l + pw - 2} y={y(refLine.v) - 5} textAnchor="end" className="ins-axis">{refLine.label}</text>
+            </g>
+          )}
+          {dots.map((d) => (d.kind === 0
+            ? <circle key={d.i} cx={x(d.i)} cy={y(d.v)} r="4" fill={C1} stroke={SURFACE} strokeWidth="2" />
+            : <circle key={d.i} cx={x(d.i)} cy={y(d.v)} r="3.5" fill={SURFACE} stroke={C1} strokeWidth="2" />))}
+        </g>
         {/* 24px hit targets so a dot doesn't have to be hit dead-center */}
-        {dots.map((d) => <circle key={`h${d.i}`} cx={x(d.i)} cy={y(d.v)} r="12" fill="transparent" tabIndex={dots.length <= 30 ? 0 : undefined} aria-label={`${d.title}: ${d.text}`} onFocus={() => showDot(d)} onBlur={() => setTip(null)} />)}
+        {ordered.map((d, k) => <circle key={`h${d.i}`} cx={x(d.i)} cy={y(d.v)} r="12" fill="transparent" {...mark(k, `${d.title}: ${d.text}`, () => showDot(d), () => setTip(null))} />)}
       </svg>
       <Tooltip tip={tip} width={width} />
     </div>
@@ -424,16 +474,26 @@ export function HBarChart({ rows, mode = 'stack', xMax, xTicks, xFormat = String
     });
   };
   const hide = () => { setActive(null); setTip(null); };
+  const mark = useMarks(rows.length, 0, true);
+  const label = (r: HBarRow) => {
+    const parts = [
+      ...r.bars.flatMap((b) => (b.value == null ? [] : [`${b.name} ${valueFormat(b.value)}`])),
+      ...(r.marker ? [`${r.marker.name} ${valueFormat(r.marker.value)}`] : []),
+    ];
+    return `${r.title}: ${parts.length ? parts.join(', ') : 'nothing logged'}`;
+  };
 
   return (
     <div className="ins-plot" ref={ref}>
-      <svg width={width} height={height} role="img" aria-label={ariaLabel}>
-        {scale.ticks.map((t) => (
-          <g key={t}>
-            <line x1={sx(t)} x2={sx(t)} y1={m.t} y2={height - m.b} stroke={t === 0 ? 'var(--line-strong)' : 'var(--line)'} strokeWidth="1" />
-            <text x={sx(t)} y={height - 6} textAnchor="middle" className="ins-axis num">{xFormat(t)}</text>
-          </g>
-        ))}
+      <svg width={width} height={height} role="group" aria-label={ariaLabel}>
+        <g aria-hidden="true">
+          {scale.ticks.map((t) => (
+            <g key={t}>
+              <line x1={sx(t)} x2={sx(t)} y1={m.t} y2={height - m.b} stroke={t === 0 ? 'var(--line-strong)' : 'var(--line)'} strokeWidth="1" />
+              <text x={sx(t)} y={height - 6} textAnchor="middle" className="ins-axis num">{xFormat(t)}</text>
+            </g>
+          ))}
+        </g>
         {rows.map((r, ri) => {
           const top = m.t + ri * rowH;
           const mid = top + rowH / 2;
@@ -441,31 +501,32 @@ export function HBarChart({ rows, mode = 'stack', xMax, xTicks, xFormat = String
           let cum = 0;
           return (
             <g key={r.key}>
-              {active === r.key && <rect x={0} y={top} width={width} height={rowH} fill="var(--bg-hover)" />}
-              <text x={0} y={mid} dominantBaseline="middle" className="ins-rowlabel"><title>{r.label}</title>{trunc(r.label)}</text>
-              {mode === 'stack' ? bars.map((b, idx) => {
-                const x0 = sx(cum), x1 = sx(cum + b.value!);
-                cum += b.value!;
-                const isLast = idx === bars.length - 1;
-                const w = Math.max(1, x1 - x0 - (isLast ? 0 : 2)); // 2px surface gap before the next segment
-                return isLast
-                  ? <path key={b.j} d={roundRight(x0, mid - barH / 2, w, barH)} fill={b.color} />
-                  : <rect key={b.j} x={x0} y={mid - barH / 2} width={w} height={barH} fill={b.color} />;
-              }) : r.bars.map((b, j) => {
-                if (!b.value) return null;
-                const yy = top + 7 + j * (barH + 3);
-                return (
-                  <g key={j}>
-                    <path d={roundRight(m.l, yy, Math.max(1, sx(b.value) - m.l), barH)} fill={b.color} />
-                    <text x={sx(b.value) + 6} y={yy + barH / 2} dominantBaseline="middle" className="ins-label num">{valueFormat(b.value)}</text>
-                  </g>
-                );
-              })}
-              {mode === 'stack' && totals[ri] > 0 && <text x={sx(totals[ri]) + 6} y={mid} dominantBaseline="middle" className="ins-label num">{valueFormat(totals[ri])}</text>}
-              {r.marker && <line x1={sx(r.marker.value)} x2={sx(r.marker.value)} y1={mid - barH / 2 - 3} y2={mid + barH / 2 + 3} stroke="var(--ink)" strokeWidth="2" />}
-              <rect x={0} y={top} width={width} height={rowH} fill="transparent" tabIndex={0}
-                aria-label={`${r.title}: ${r.bars.filter((b) => b.value != null).map((b) => `${b.name} ${valueFormat(b.value!)}`).join(', ')}`}
-                onPointerMove={(e) => show(r, at(e, ref.current).y)} onPointerLeave={hide} onFocus={() => show(r, mid)} onBlur={hide} />
+              <g aria-hidden="true">
+                {active === r.key && <rect x={0} y={top} width={width} height={rowH} fill="var(--bg-hover)" />}
+                <text x={0} y={mid} dominantBaseline="middle" className="ins-rowlabel"><title>{r.label}</title>{trunc(r.label)}</text>
+                {mode === 'stack' ? bars.map((b, idx) => {
+                  const x0 = sx(cum), x1 = sx(cum + b.value!);
+                  cum += b.value!;
+                  const isLast = idx === bars.length - 1;
+                  const w = Math.max(1, x1 - x0 - (isLast ? 0 : 2)); // 2px surface gap before the next segment
+                  return isLast
+                    ? <path key={b.j} d={roundRight(x0, mid - barH / 2, w, barH)} fill={b.color} />
+                    : <rect key={b.j} x={x0} y={mid - barH / 2} width={w} height={barH} fill={b.color} />;
+                }) : r.bars.map((b, j) => {
+                  if (!b.value) return null;
+                  const yy = top + 7 + j * (barH + 3);
+                  return (
+                    <g key={j}>
+                      <path d={roundRight(m.l, yy, Math.max(1, sx(b.value) - m.l), barH)} fill={b.color} />
+                      <text x={sx(b.value) + 6} y={yy + barH / 2} dominantBaseline="middle" className="ins-label num">{valueFormat(b.value)}</text>
+                    </g>
+                  );
+                })}
+                {mode === 'stack' && totals[ri] > 0 && <text x={sx(totals[ri]) + 6} y={mid} dominantBaseline="middle" className="ins-label num">{valueFormat(totals[ri])}</text>}
+                {r.marker && <line x1={sx(r.marker.value)} x2={sx(r.marker.value)} y1={mid - barH / 2 - 3} y2={mid + barH / 2 + 3} stroke="var(--ink)" strokeWidth="2" />}
+              </g>
+              <rect x={0} y={top} width={width} height={rowH} fill="transparent" {...mark(ri, label(r), () => show(r, mid), hide)}
+                onPointerMove={(e) => show(r, at(e, ref.current).y)} onPointerLeave={hide} />
             </g>
           );
         })}

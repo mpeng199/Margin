@@ -9,7 +9,7 @@ import { addDays, at, now, today, type ISODate } from '../../src/core/time';
 import type { DayService } from '../day/manifest';
 import type { CalEvent } from '../google/manifest';
 import {
-  carryStats, eachDate, habitStats, mustDoStats, projectTime, stopAdherence, summarizeEnergy, summarizeSleep, toNights, weekStartsFor,
+  carryStats, eachDate, habitStats, mustDoStats, projectTime, stopAdherence, summarizeEnergy, summarizeSleep, toNights, weekStartsFor, MIN_CHECKINS,
   type CarrySection, type EnergySection, type HabitSection, type MustDoSection, type ProjectTimeSection, type SleepSection, type StopSection,
 } from './aggregate';
 
@@ -30,6 +30,8 @@ export interface InsightsSummary {
   missing: Partial<Record<SectionKey, string>>;
   /** Sections left out because their module threw. */
   failed: SectionKey[];
+  /** Morning check-ins still needed before the charts show (see MIN_CHECKINS). 0 when the check-in is off. */
+  checkinsNeeded: number;
 }
 
 export const MAX_WEEKS = 26;
@@ -43,7 +45,14 @@ export function buildSummary(ctx: Ctx, weeks: number): InsightsSummary {
   const to = today();
   const weekStarts = weekStartsFor(to, weeks, weekStart);
   const from = weekStarts[0];
-  const out: InsightsSummary = { weeks, from, to, weekStarts, missing: {}, failed: [] };
+  const out: InsightsSummary = { weeks, from, to, weekStarts, missing: {}, failed: [], checkinsNeeded: 0 };
+
+  // Counted over all time, so a short range never hides the charts again once they've appeared.
+  const checkin = ctx.maybe<Svc>('checkin');
+  if (checkin) {
+    try { out.checkinsNeeded = Math.max(0, MIN_CHECKINS - (checkin.entries('2000-01-01', to) as unknown[]).length); }
+    catch (e: any) { ctx.log.warn('insights: counting check-ins failed', e?.message ?? e); }
+  }
 
   const section = <K extends SectionKey>(key: K, needs: string[], anyOf: boolean, run: (svcs: Record<string, any>) => InsightsSummary[K]) => {
     const svcs = Object.fromEntries(needs.map((id) => [id, ctx.maybe<Svc>(id)]));
@@ -102,7 +111,8 @@ export function buildSummary(ctx: Ctx, weeks: number): InsightsSummary {
  * Per-night and per-day arrays are dropped; the weekly rows and the plain summary lines stay.
  */
 export function metricsForClaude(summary: InsightsSummary, shareWellbeing: boolean) {
-  const { sleep, energy, stops, carry, mustDo, projects, habits, ...head } = summary;
+  // checkinsNeeded only decides what the screen shows.
+  const { sleep, energy, stops, carry, mustDo, projects, habits, checkinsNeeded: _screenOnly, ...head } = summary;
   const out: Record<string, unknown> = { ...head };
   if (shareWellbeing && sleep) { const { nights, ...rest } = sleep; out.sleep = rest; }
   if (shareWellbeing && energy) { const { daily, ...rest } = energy; out.energy = rest; }
