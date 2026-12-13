@@ -158,7 +158,7 @@ export function createFlow(ctx: Ctx, h: FlowHelpers) {
       const ws = weekStartOf(from, st.weekStart);
       for (let i = 6; i >= 0; i--) {
         const d = addDays(ws, i);
-        if (st.schoolDays.includes(weekday(d)) && !day().isOffDay(d)) return d;
+        if (day().isSchoolDay(d) && !day().isOffDay(d)) return d;
       }
       return planDate;
     };

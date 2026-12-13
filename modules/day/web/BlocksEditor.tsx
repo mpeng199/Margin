@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Section, Group, Item, Button, Input, Icon, toast } from '@web/ui';
 import { useApi, queryClient } from '@web/lib/query';
 import { api } from '@web/lib/api';
+import { DaysOffPanel } from './DaysOff';
 
 export interface Block { id: string; label: string; kind: string; days: number[]; start: string; end: string }
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -36,7 +37,7 @@ export function FixedBlocksEditor({ blocks, onChange }: { blocks: Block[]; onCha
   );
 }
 
-/** Settings → Day anchors: the fixed blocks, edited as rows instead of JSON. */
+/** Settings → Day anchors: the fixed blocks, edited as rows instead of JSON, then days off school. */
 export function DaySettingsPanel() {
   const settings = useApi<{ fixedBlocks: Block[] }>('/api/settings/day');
   const [blocks, setBlocks] = useState<Block[] | null>(null);
@@ -48,9 +49,12 @@ export function DaySettingsPanel() {
     catch (e: any) { toast(e.message); }
   };
   return (
-    <Section title="Fixed blocks" why="School, lab, commute, gym, dinner: the time that isn't yours to plan."
-      end={<><Button disabled={!dirty} onClick={() => setBlocks(settings.data!.fixedBlocks)}>Revert</Button><Button variant="primary" disabled={!dirty} onClick={save}>Save</Button></>}>
-      <FixedBlocksEditor blocks={blocks} onChange={setBlocks} />
-    </Section>
+    <>
+      <Section title="Fixed blocks" why="School, lab, commute, gym, dinner: the time that isn't yours to plan."
+        end={<><Button disabled={!dirty} onClick={() => setBlocks(settings.data!.fixedBlocks)}>Revert</Button><Button variant="primary" disabled={!dirty} onClick={save}>Save</Button></>}>
+        <FixedBlocksEditor blocks={blocks} onChange={setBlocks} />
+      </Section>
+      <DaysOffPanel />
+    </>
   );
 }

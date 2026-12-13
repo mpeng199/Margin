@@ -123,7 +123,7 @@ export default defineWebModule({
   id: 'day',
   widgets: { horizon: Horizon, timeline: TimelineWidget, 'no-capacity': NoCapacityBanner },
   settingsPanel: DaySettingsPanel,
-  settingsHide: ['fixedBlocks'],
+  settingsHide: ['fixedBlocks', 'schoolCalendars', 'dayOffWords', 'dayOffExcept', 'daysOffSchool'],
   commands: [
     { id: 'late-night', label: 'Declare a late night', group: 'Day', run: () => '/today' },
   ],

@@ -226,3 +226,17 @@ tooling; feature modules were built by parallel agents against written service/e
 - **Keyboard shortcuts come from each nav entry's `shortcut`**, matching the native Go menu (⌘1 Today …
   ⌘8 Ask, ⌘9 Brain). Before this the palette numbered entries by sidebar position, which disagreed with
   the menu from ⌘4 on.
+
+## Days off school (Dec 13 2026)
+
+- **A day off school is a school weekday that something marks off:** an all-day event on a calendar you
+  pick in Settings → Day anchors, or a range you enter there (works without Google). On that day the
+  school blocks, including their copies on the Blocks calendar, stop counting against free time; the
+  evening before isn't a school night, so a later wake override for that morning can move the stop later,
+  as on a weekend; and the week's "no capacity" warning skips it. Lab, commute and everything else stay.
+- **Titles decide, with whole words and exceptions.** Defaults count "no school", "closed", "recess",
+  "break", "vacation" and a few more; "last day", "early dismissal", "half day", "resume" and similar keep it
+  a school day ("Last day before winter recess"). "Holiday" isn't a default because school calendars use it
+  for concerts and parties; both lists are editable. Only all-day events count.
+- **No calendar is picked by default.** The US holidays calendar marks days school is open (Halloween,
+  Valentine's Day), so you choose the calendars that really list closures.

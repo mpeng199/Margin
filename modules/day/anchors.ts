@@ -26,6 +26,8 @@ export interface AnchorSettings {
   windDownMin: number;
   /** ISO weekdays (1=Mon) that are school days; the night before one is a school night. */
   schoolDays: number[];
+  /** Overrides `schoolDays` for specific dates (days off school). Absent → weekday rule only. */
+  isSchoolDay?: (date: ISODate) => boolean;
 }
 
 export interface Anchors {
@@ -64,7 +66,7 @@ function lightsOutFor(s: AnchorSettings, date: ISODate, wakeHHMM: HHMM): DateTim
 export function computeAnchors(s: AnchorSettings, date: ISODate, lateNightMin = 0): Anchors {
   const next = addDays(date, 1);
   const nextWakeHHMM = wakeFor(s, next);
-  const schoolNight = s.schoolDays.includes(weekday(next));
+  const schoolNight = s.isSchoolDay ? s.isSchoolDay(next) : s.schoolDays.includes(weekday(next));
   const notes: string[] = [];
 
   let lightsOut = lightsOutFor(s, date, nextWakeHHMM);

@@ -194,6 +194,8 @@ export function createMockGoogle(opts: { file?: string; now?: () => DateTime; se
     state: () => state,
     grant: (scopes: string[]) => { state.scopes = scopes; save(); },
     expireTokens: () => { state.tokens = {}; save(); },
+    /** Simulate an event added on the phone or by a subscribed calendar (e.g. the school's). */
+    addFromPhone: (calId: string, e: Partial<GEvent> & { id?: string }) => { const ev = put(calId, e); save(); return strip(ev); },
     /** Simulate an edit made on the phone. */
     editFromPhone: (calId: string, evId: string, patch: Partial<GEvent>) => { const ev = state.events[calId].find((e) => e.id === evId)!; put(calId, { ...ev, ...patch }, ev._master); save(); },
   };

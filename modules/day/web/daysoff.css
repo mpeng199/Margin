@@ -1,0 +1,5 @@
+/* Settings → Day anchors → Days off school. */
+.dayoff-caption { margin: var(--s5) var(--s1) var(--s2); }
+.dayoff-caption:first-of-type { margin-top: 0; }
+.dayoff-actions { display: flex; gap: var(--s2); margin-top: var(--s3); }
+.dayoff-words { margin-top: var(--s3); }

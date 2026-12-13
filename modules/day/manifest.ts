@@ -8,9 +8,11 @@ import { defineModule, type Ctx } from '../../src/core/types';
 import { now, today, addDays, weekday, weekStartOf, at, minutesBetween, fromISO, type ISODate } from '../../src/core/time';
 import { computeAnchors, planningDate, type AnchorSettings, type Anchors } from './anchors';
 import { computeCapacity, fixedIntervals, type Capacity, type FixedBlock, type LoadItem } from './capacity';
+import { daysOff, DAY_OFF_WORDS, DAY_OFF_EXCEPT, type DayOff } from './daysoff';
 import { uid } from '../../src/core/db';
 
 const hhmm = z.string().regex(/^\d{2}:\d{2}$/);
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 export const fixedBlockSchema = z.object({
   id: z.string(),
@@ -30,6 +32,12 @@ const settings = z.object({
   fallAsleepMin: z.number().int().min(0).max(60).default(30).describe('Minutes to fall asleep.'),
   windDownMin: z.number().int().min(30).max(120).default(60).describe('Screen-free wind-down before lights-out.'),
   schoolDays: z.array(z.number().int().min(1).max(7)).default([1, 2, 3, 4, 5]).describe('School days. The night before one is a school night.'),
+  schoolCalendars: z.array(z.string()).default([]).describe('Calendars that list days off school.'),
+  dayOffWords: z.string().default(DAY_OFF_WORDS)
+    .describe('An all-day event on a school calendar is a day off when its title has one of these.'),
+  dayOffExcept: z.string().default(DAY_OFF_EXCEPT).describe('…unless the title also has one of these.'),
+  daysOffSchool: z.array(z.object({ start: isoDate, end: isoDate, label: z.string().default('') })).default([])
+    .describe('Days off school you enter yourself, first to last day.'),
   offDay: z.number().int().min(1).max(7).default(6).describe('Weekly off-day (6 = Saturday).'),
   weekStart: z.number().int().min(1).max(7).default(7).describe('First day of the week (7 = Sunday).'),
   fixedBlocks: z.array(fixedBlockSchema).default([]).describe('Fixed weekly blocks: school, commute, lab, gym, dinner.'),
@@ -93,7 +101,7 @@ function serializeAnchors(a: Anchors) {
 
 export function createDayService(ctx: Ctx) {
   const s = () => ctx.settings.get<DaySettings>('day');
-  const anchorSettings = (): AnchorSettings => s();
+  const anchorSettings = (): AnchorSettings => ({ ...s(), isSchoolDay: (d) => svc.isSchoolDay(d) });
 
   const lateNightRow = (date: ISODate) =>
     ctx.db.get<{ date: string; extension_min: number; reason: string }>('SELECT * FROM late_nights WHERE date = ?', date);
@@ -204,6 +212,19 @@ export function createDayService(ctx: Ctx) {
 
     fixedBlocks(): FixedBlock[] { return s().fixedBlocks; },
 
+    /** Days off school in [from, to]: all-day "no school" events on your school calendars, and your own ranges. */
+    daysOff(from: ISODate, to: ISODate): DayOff[] {
+      const st = s();
+      const google = st.schoolCalendars.length ? ctx.maybe<{ eventsBetween(a: string, b: string, o: { calendarIds?: string[] }): any[] }>('google') : null;
+      const events = google ? google.eventsBetween(at(from, '00:00').toISO()!, at(addDays(to, 1), '00:00').toISO()!, { calendarIds: st.schoolCalendars }) : [];
+      return daysOff({ from, to, ranges: st.daysOffSchool, events, words: st.dayOffWords, except: st.dayOffExcept });
+    },
+    dayOff(date: ISODate): DayOff | null { return svc.daysOff(date, date)[0] ?? null; },
+    /** A school weekday that isn't a day off school. */
+    isSchoolDay(date: ISODate): boolean {
+      return s().schoolDays.includes(weekday(date)) && !svc.dayOff(date);
+    },
+
     /** Everything on the clock for a date, merged from fixed blocks, all calendars, and planned blocks. */
     timeline(date: ISODate): TimelineItem[] {
       const items: TimelineItem[] = [];
@@ -215,7 +236,14 @@ export function createDayService(ctx: Ctx) {
       const visible = projects ? projects.filterForMain(events) : events;
       const coveredFixed = new Set(visible.filter((e: any) => e.marginFixedId).map((e: any) => e.marginFixedId));
       const norm = (x: string) => x.toLowerCase().replace(/\(.*?\)/g, '').trim();
+      // A day off school drops the school blocks, including their copies on the Blocks calendar.
+      const off = s().schoolDays.includes(weekday(date)) ? svc.dayOff(date) : null;
+      const schoolBlock = new Set(s().fixedBlocks.filter((b) => b.kind === 'school').map((b) => b.id));
+      if (off?.source === 'settings') {
+        items.push({ id: `dayoff:${date}`, title: `No school · ${off.label}`, start: date, end: addDays(date, 1), allDay: true, source: 'fixed', kind: 'dayoff', busy: false });
+      }
       for (const b of fixedIntervals(s().fixedBlocks, date)) {
+        if (off && b.kind === 'school') continue;
         if (coveredFixed.has(b.id)) continue; // already on the Blocks calendar
         // Already on another calendar under the same name (e.g. "Lab (tentative)" on primary)?
         const dup = visible.some((e: any) => !e.allDay && norm(e.title).startsWith(norm(b.label))
@@ -224,6 +252,7 @@ export function createDayService(ctx: Ctx) {
         items.push({ id: `fixed:${b.id}:${date}`, title: b.label, start: b.start.toISO()!, end: b.end.toISO()!, allDay: false, source: 'fixed', kind: b.kind, busy: true });
       }
       for (const e of visible) {
+        if (off && e.marginFixedId && schoolBlock.has(e.marginFixedId)) continue;
         items.push({
           id: `cal:${e.calendarId}:${e.id}`, title: e.title, start: e.start, end: e.end, allDay: e.allDay,
           source: e.marginKind === 'block' ? 'block' : e.projectId ? 'project' : 'calendar',
@@ -252,7 +281,7 @@ export function createDayService(ctx: Ctx) {
     week(start?: ISODate) {
       const ws = start ?? weekStartOf(svc.planningDate(), s().weekStart);
       const days = Array.from({ length: 7 }, (_, i) => svc.capacity(addDays(ws, i)));
-      const weekdays = days.filter((d) => s().schoolDays.includes(weekday(d.date)));
+      const weekdays = days.filter((d) => svc.isSchoolDay(d.date));
       return {
         start: ws,
         days,
@@ -327,6 +356,10 @@ export default defineModule({
     r.get('/timeline', (c) => c.json(day().timeline(c.req.query('date') ?? day().planningDate())));
     r.get('/capacity', (c) => c.json(day().capacity(c.req.query('date') ?? day().planningDate())));
     r.get('/week', (c) => c.json(day().week(c.req.query('start') ?? undefined)));
+    r.get('/days-off', (c) => {
+      const from = c.req.query('from') ?? today();
+      return c.json(day().daysOff(from, c.req.query('to') ?? addDays(from, 90)));
+    });
     r.post('/late-night', async (c) => {
       const { reason, extensionMin } = await c.req.json();
       return c.json(day().declareLateNight(String(reason ?? ''), extensionMin));
