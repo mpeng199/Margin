@@ -11,10 +11,18 @@ lights-out. Evening mode reuses the dusk sky for the count to lights-out; the ca
 stop. The app icon is the sun half-set on a horizon. The sky is the only gradient and the only bold move.
 
 **Navigation.** The sidebar holds five places: Today ⌘1, Calendar ⌘2, Projects ⌘3, Notes ⌘4 and Progress
-(Insights ⌘5, Habits ⌘6 and Training ⌘7 as tabs on one page), with Get help and Settings at the foot. Everything
-else is a step, not a place: Plan, Focus, Shutdown and the weekly review open from the step tiles on Today and
-from the Go menu; Day Off, Say-No Scripts, Rules and Ask Claude live in the Go menu and ⌘K. A nav entry's
-`section` decides where it shows (`main`, `projects`, `secondary` or `more`), and `group` folds pages into tabs.
+(Insights ⌘5, Habits ⌘6 and Training ⌘7 as tabs on one page), with Search (⌘K) above them and Get Help and
+Settings at the foot. Everything else is a step, not a place: Plan, Focus, Shutdown and the weekly review open
+from the step tiles on Today. They, Day Off, Ask Claude, Say-No Scripts and Rules are listed under the sidebar's
+More section (folded by default, open while you're on one of them), in the Go menu and in ⌘K. A nav entry's
+`section` decides where it shows (`main`, `projects`, `secondary` or `more`), `group` folds pages into tabs, and
+`keywords` are extra words ⌘K matches ("end the day" finds Shutdown).
+
+**Settings.** Generated from each module's zod schema. Every field gets a Title Case name with
+`.meta({ title: 'Must-Dos per Day' })` and a one-line `.describe()`; fields people rarely change add
+`advanced: true` and fold under an Advanced disclosure. A module with its own editor sets `settingsPanel`,
+hides the fields it replaces with `settingsHide`, and puts the panel after the generated fields with
+`settingsPanelAfter`.
 
 **Today, top to bottom.** Banners only when something needs a decision; the sky; the daily loop as step tiles
 (Check In → Plan → Focus → Shut Down, plus the weekly review when it's due), with the first open step ringed;
@@ -24,6 +32,14 @@ then two columns: what to do (must-dos, homework, habits) and when (the schedule
 `<Section why=…>` and `<Banner why=…>` render one). A row shows its one likely action; the rest go in a ⋯ menu
 (`Menu`). Lists people rarely open start collapsed (`Disclosure`: paused projects, the habit library, features
 that are always on). Empty states say what to do next in one sentence.
+
+**Lists that ask for a decision** (the Plan page is the model). A row is a checkbox, the title and one value
+(the estimate); everything else is in its ⋯ menu. Show the arithmetic behind a verdict on the screen ("Estimates
+add up to 2h 30m. Padded ×1.5 for overruns, that's 3h 45m."), not only behind ⓘ. When the primary action is
+off, a visible line says what turns it on, never a hover-only tooltip, and the screen offers the fix (one
+button that makes the suggested tasks optional). Once the action is done, its button becomes a status tag
+("Accepted 3:35 PM"). A row that moves to another section says where it went (a toast) and is briefly tinted
+there.
 
 **Platform first.** System font (SF Pro): body 14, section titles 17, page titles 28, one display number per
 screen. The system accent for controls (the shell reads it from macOS); light and dark follow the system (no

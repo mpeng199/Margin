@@ -61,7 +61,7 @@ export interface NavEntry {
   /** lucide-react icon name in PascalCase, e.g. 'Sun', 'CalendarDays'. */
   icon: string;
   path: string;
-  /** main: the sidebar. secondary: the sidebar's footer. more: only ⌘K and the Go menu (Today links to it when it's due). */
+  /** main: the sidebar. secondary: the sidebar's footer. more: the sidebar's folded More section, ⌘K and the Go menu. */
   section: 'main' | 'projects' | 'secondary' | 'more';
   /** Main entries sharing a group collapse into one sidebar item; its pages show the group's tabs. */
   group?: string;

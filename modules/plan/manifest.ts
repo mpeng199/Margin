@@ -488,8 +488,8 @@ export default defineModule({
       if (b.taskIds.length === 1) { await td.reschedule(b.taskIds[0], b.date); return { ok: true }; }
       // Bulk moves wait for review.
       const set = ctx.changes.propose({
-        source: 'bulk', title: `Move ${b.taskIds.length} tasks to ${at(b.date, '12:00').toFormat('EEE MMM d')}`,
-        changes: b.taskIds.map((id) => ({ kind: 'todoist.task.reschedule', title: `Move “${td.task(id)?.content ?? id}” to ${b.date}`, payload: { taskId: id, date: b.date }, before: { date: td.task(id)?.due?.date ?? null } })),
+        source: 'bulk', title: `Move ${b.taskIds.length} tasks to ${at(b.date, '12:00').toFormat('EEE, MMM d')}`,
+        changes: b.taskIds.map((id) => ({ kind: 'todoist.task.reschedule', title: `Move “${td.task(id)?.content ?? id}” to ${at(b.date, '12:00').toFormat('EEE, MMM d')}`, payload: { taskId: id, date: b.date }, before: { date: td.task(id)?.due?.date ?? null } })),
       });
       return { ok: true, changeSetId: set.id };
     }));
@@ -596,7 +596,7 @@ export default defineModule({
             if (!t || t.checked || already.has(id) || t.meta.owner || free <= 0) continue;
             free--;
             out.push({
-              kind: 'task.meta', title: `Make “${t.content}” a must-do for ${at(date, '12:00').toFormat('EEE MMM d')}`,
+              kind: 'task.meta', title: `Make “${t.content}” a must-do for ${at(date, '12:00').toFormat('EEE, MMM d')}`,
               payload: { taskId: id, patch: { mustDoDate: date, optional: false } }, before: { mustDoDate: t.meta.mustDoDate, optional: t.meta.optional },
             });
           }
