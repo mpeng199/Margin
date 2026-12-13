@@ -190,7 +190,7 @@ const svcOf = (ctx: Ctx) => ctx.service<CheckinService>('checkin');
 export default defineModule({
   id: 'checkin',
   name: 'Morning check-in',
-  description: 'Bedtime, wake time and energy in under 30 seconds, plus sleep rules and custom metrics.',
+  description: 'Sleep and energy in under 30 seconds.',
   settings,
   migrations: [
     `CREATE TABLE checkins (
@@ -216,7 +216,7 @@ export default defineModule({
   service: createCheckinService,
   emits: ['checkin.submitted', 'checkin.baseline_saved'],
   widgets: [
-    { id: 'checkin', slot: 'today.main', order: 0 },
+    { id: 'step', slot: 'today.loop', order: 0 },
     { id: 'checkin', slot: 'offday', order: 5 },
   ],
   notifications(ctx, date) {

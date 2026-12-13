@@ -5,7 +5,7 @@ import { Page } from '@web/app/Page';
 import { useApi, useAction } from '@web/lib/query';
 import { useModules } from '@web/lib/hooks';
 import { dt } from '@web/lib/format';
-import { Section, Group, Item, Button, IconButton, Sheet, Banner, Tag, Toggle, Field, Input, Select, TextArea, Empty, Why } from '@web/ui';
+import { Section, Group, Item, Button, IconButton, Sheet, Banner, Tag, Toggle, Field, Input, Select, TextArea, Empty, Why, InfoTip } from '@web/ui';
 
 // ---- shapes returned by the daemon (see src/core/rules.ts) ----
 interface JProp { type?: string; enum?: unknown[]; default?: unknown; description?: string; minimum?: number; maximum?: number; maxLength?: number }
@@ -199,9 +199,9 @@ export function RulesEditor() {
               <Item key={r.id} className={r.enabled && r.available ? '' : 'rules-off'}>
                 <div className="title">
                   <div className="rules-name"><span>{r.name}</span>{!r.available && <Tag>Unavailable</Tag>}</div>
-                  <div className="sub">If {r.when.map((w) => lc(label('conditions', w.condition))).join(' and ')}</div>
+                  <div className="sub">If {r.when.map((w) => lc(label('conditions', w.condition))).join(' and ')}
+                    {r.why && <InfoTip label={`Why “${r.name}”`}><Why source={r.source}>{r.why}</Why></InfoTip>}</div>
                   {needs.length > 0 && <div className="sub">Needs {needs.join(' and ')} turned on.</div>}
-                  {r.why && <div className="sub"><Why source={r.source}>{r.why}</Why></div>}
                 </div>
                 <Button variant="plain" disabled={!cat} onClick={() => setDraft(toDraft(r))}>Edit</Button>
                 <Toggle checked={r.enabled} label={`${r.name}: on`} onChange={() => toggle.mutate({ ...toBody(r), enabled: !r.enabled })} />

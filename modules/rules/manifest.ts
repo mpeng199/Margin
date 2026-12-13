@@ -234,8 +234,8 @@ export const defaultRules: RuleDef[] = [
 export default defineModule({
   id: 'rules',
   name: 'Rules',
-  description: 'If-then rules stored as data: the actions they can take, the defaults, when they run, and the alerts on Today.',
-  nav: [{ id: 'rules', label: 'Rules', icon: 'Workflow', path: '/rules', section: 'secondary', order: 70, work: false }],
+  description: 'If-then rules that flag patterns and suggest changes.',
+  nav: [{ id: 'rules', label: 'Rules', icon: 'Workflow', path: '/rules', section: 'more', order: 85, work: false }],
   widgets: [{ id: 'alerts', slot: 'today.banner', order: 10 }],
   rules: { actions: ruleActions, defaults: defaultRules },
   jobs: [{

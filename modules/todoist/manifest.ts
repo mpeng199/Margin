@@ -355,7 +355,7 @@ const id = z.string().min(1);
 export default defineModule({
   id: 'todoist',
   name: 'Todoist',
-  description: 'Tasks sync with Todoist (the source of truth). Never deletes.',
+  description: 'Tasks sync with Todoist. Margin never deletes them.',
   core: true,
   settings,
   migrations: [

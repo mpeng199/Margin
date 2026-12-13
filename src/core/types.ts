@@ -61,7 +61,10 @@ export interface NavEntry {
   /** lucide-react icon name in PascalCase, e.g. 'Sun', 'CalendarDays'. */
   icon: string;
   path: string;
-  section: 'main' | 'projects' | 'secondary';
+  /** main: the sidebar. secondary: the sidebar's footer. more: only ⌘K and the Go menu (Today links to it when it's due). */
+  section: 'main' | 'projects' | 'secondary' | 'more';
+  /** Main entries sharing a group collapse into one sidebar item; its pages show the group's tabs. */
+  group?: string;
   order: number;
   /** Shown in the command palette and as a menu accelerator hint, e.g. 'Mod+1'. */
   shortcut?: string;
@@ -69,7 +72,8 @@ export interface NavEntry {
   work?: boolean;
 }
 
-export type WidgetSlot = 'today.banner' | 'today.main' | 'today.side' | 'evening' | 'offday';
+/** today.head: beside the date. today.hero: the sky. today.loop: one step tile each (Check in → Plan → Focus → Shut down). */
+export type WidgetSlot = 'today.head' | 'today.hero' | 'today.loop' | 'today.banner' | 'today.main' | 'today.side' | 'evening' | 'offday';
 export interface WidgetDecl {
   id: string;
   slot: WidgetSlot;

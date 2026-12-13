@@ -122,11 +122,11 @@ export type PhasesService = ReturnType<typeof createPhasesService>;
 export default defineModule({
   id: 'phases',
   name: 'Recovery phases',
-  description: 'Stabilize, Recover, Rebuild: what to hold at each stage, and when adding anything back is allowed.',
+  description: 'Stabilize, Recover, Rebuild, and when to add things back.',
   settings,
   service: createPhasesService,
   emits: ['phase.changed'],
-  widgets: [{ id: 'phase', slot: 'today.banner', order: 0 }],
+  widgets: [{ id: 'phase', slot: 'today.head', order: 0 }],
   on: {
     // A commitment becoming active is a re-add; the next one waits.
     'project.status_changed': (p, ctx) => {

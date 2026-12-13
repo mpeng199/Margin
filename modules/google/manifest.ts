@@ -333,7 +333,7 @@ const eventInput = z.object({
 export default defineModule({
   id: 'google',
   name: 'Google Calendar',
-  description: 'Reads all your calendars; writes only to calendars Margin owns unless you confirm a specific change.',
+  description: 'Reads your calendars. Changes only Margin’s own unless you confirm.',
   core: true,
   settings,
   migrations: [

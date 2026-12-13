@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { defineWebModule } from '@web/lib/module';
 import { useApi, useAction } from '@web/lib/query';
-import { Section, Group, Item, Button, IconButton, Input, Sheet, Why, Empty } from '@web/ui';
+import { Section, Group, Item, Button, IconButton, Input, Sheet, Why, Empty, InfoTip } from '@web/ui';
 import type { Ritual, RitualStep } from '../manifest';
 import './rituals.css';
 
@@ -57,8 +57,8 @@ function RitualEditor({ ritual, ask }: { ritual: Row; ask: (c: Confirm) => void 
                   if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); move(i, e.key === 'ArrowUp' ? -1 : 1); }
                 }}
               />
-              {s.why && <div className="sub"><Why source={s.source}>{s.why}</Why></div>}
             </div>
+            {s.why && <InfoTip label={`Why “${s.label}”`}><Why source={s.source}>{s.why}</Why></InfoTip>}
             <div className="rt-btns">
               <IconButton icon="ChevronUp" label={`Move “${s.label}” up`} disabled={i === 0} onClick={() => move(i, -1)} />
               <IconButton icon="ChevronDown" label={`Move “${s.label}” down`} disabled={i === steps.length - 1} onClick={() => move(i, 1)} />

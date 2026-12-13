@@ -5,7 +5,7 @@ import type { DayState } from '@modules/day/manifest';
 
 export interface ModuleInfo {
   id: string; name: string; description: string; core: boolean; enabled: boolean; requires: string[];
-  nav: { id: string; label: string; icon: string; path: string; section: 'main' | 'projects' | 'secondary'; order: number; shortcut?: string; work?: boolean }[];
+  nav: { id: string; label: string; icon: string; path: string; section: 'main' | 'projects' | 'secondary' | 'more'; order: number; shortcut?: string; work?: boolean; group?: string }[];
   widgets: { id: string; slot: string; order: number }[];
   hasSettings: boolean; settingsSchema: any; emits: string[]; consumes: string[];
   claudeTools: { name: string; kind: string; description: string }[];

@@ -67,7 +67,7 @@ async function setProjectStatus(ctx: Ctx, svc: ReviewService, b: z.infer<typeof 
 export default defineModule({
   id: 'review',
   name: 'Weekly review',
-  description: 'A guided 45-minute review each Sunday: scores, carry-overs, three priorities, project statuses, deadlines. One change set at the end.',
+  description: 'A guided 45-minute review each Sunday.',
   defaultEnabled: true,
   requires: ['day', 'todoist'],
   settings: settingsSchema,
@@ -89,8 +89,8 @@ export default defineModule({
      CREATE INDEX reviews_done ON reviews(completed_at);`,
   ],
   service: createReviewService,
-  nav: [{ id: 'review', label: 'Review', icon: 'ClipboardCheck', path: '/review', section: 'main', order: 30, shortcut: 'Mod+4', work: true }],
-  widgets: [{ id: 'due', slot: 'today.banner', order: 20 }],
+  nav: [{ id: 'review', label: 'Weekly Review', icon: 'ClipboardCheck', path: '/review', section: 'more', order: 50, shortcut: 'Mod+8', work: true }],
+  widgets: [{ id: 'due', slot: 'today.loop', order: 40 }],
   emits: ['review.completed'],
   init(ctx) {
     // review.missed only counts review days after the app started tracking.

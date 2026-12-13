@@ -173,7 +173,7 @@ export type TrainingService = ReturnType<typeof createTrainingService>;
 export default defineModule({
   id: 'training',
   name: 'Training',
-  description: 'Log gym and badminton sessions, keep a rest day each week, and catch overtraining signs early.',
+  description: 'Gym and badminton sessions, rest days, overtraining signs.',
   migrations: [
     `CREATE TABLE training_sessions (
        id TEXT PRIMARY KEY,
@@ -204,7 +204,7 @@ export default defineModule({
       return c.json({ ok: true });
     });
   },
-  nav: [{ id: 'training', label: 'Training', icon: 'Dumbbell', path: '/training', section: 'main', order: 45, shortcut: 'Mod+6', work: false }],
+  nav: [{ id: 'training', label: 'Training', icon: 'Dumbbell', path: '/training', section: 'main', group: 'progress', order: 42, shortcut: 'Mod+7', work: false }],
   widgets: [{ id: 'today', slot: 'today.side', order: 40 }],
   claude: {
     context: (ctx) => {

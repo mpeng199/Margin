@@ -5,7 +5,7 @@ import { defineWebModule } from '@web/lib/module';
 import { Page } from '@web/app/Page';
 import { useApi, useAction } from '@web/lib/query';
 import { useNow, useSettings, isTyping } from '@web/lib/hooks';
-import { Button, IconButton, Segmented, Sheet, Tag, Toggle, Banner, Group, Item, Why, CapacityBar } from '@web/ui';
+import { Button, IconButton, Segmented, Sheet, Tag, Toggle, Banner, Group, Item, Why, InfoTip, CapacityBar } from '@web/ui';
 import { dt, fmtTime, fmtTimeShort, fmtDur, todayISO, ZONE } from '@web/lib/format';
 import { addDays, weekStartOf, type ISODate } from '../../../src/core/time';
 import { GRID_START_MIN, layoutDay, monthGrid, shiftMonth, weekDates, yPx } from '../layout';
@@ -24,11 +24,12 @@ const hourLabel = (h: number) => (h === 12 ? '12 PM' : h < 12 ? `${h} AM` : `${h
 const cssColor = (c: string | null | undefined) => (c && /^(#[0-9a-f]{3,8}|(rgb|hsl)a?\([\d\s.,%/]+\))$/i.test(c.trim()) ? c.trim() : undefined);
 const colorOf = (i: CalItem) => (i.source === 'fixed' ? undefined : cssColor(i.projectColor) ?? cssColor(i.color));
 
-function capacityText(day: RangeDay, planOn: boolean) {
+function capacityText(day: RangeDay) {
   const c = day.capacity;
   if (c.status === 'none') return { text: 'No capacity', amber: true };
   if (c.status === 'over') return { text: `Over by ${fmtDur(c.overByMin)}`, amber: true };
-  return { text: planOn ? `${fmtDur(c.freeMin)} free · ${fmtDur(c.loadMin)} planned` : `${fmtDur(c.freeMin)} free`, amber: false };
+  if (c.offDay) return { text: 'Day off', amber: false };
+  return { text: `${fmtDur(c.freeMin)} free`, amber: false };
 }
 
 function rangeLabel(view: View, anchor: ISODate, weekStart: number) {
@@ -107,7 +108,7 @@ function EventSheet({ picked, onClose }: { picked: Picked | null; onClose: () =>
             {!i.busy && <Item><div className="title">Availability</div><span className="meta">Shown as free</span></Item>}
           </Group>
           <p className="small muted" style={{ marginTop: 10 }}>
-            {i.source === 'fixed' ? 'Fixed blocks are edited in Settings, under Day.' : 'Read-only here. Edit it in Google Calendar.'}
+            {i.source === 'fixed' ? 'Fixed blocks are edited in Settings → Day anchors.' : 'Read-only here. Edit it in Google Calendar.'}
           </p>
         </>
       )}
@@ -147,7 +148,7 @@ function WeekView({ days, sources, today, onPick }: { days: RangeDay[]; sources:
           <div />
           {days.map((day) => {
             const t = d(day.date);
-            const cap = capacityText(day, planOn);
+            const cap = capacityText(day);
             return (
               <div key={day.date} className={`cal-dayhead ${day.date === today ? 'is-today' : ''}`}>
                 <div className="row between">
@@ -223,7 +224,7 @@ function MonthView({ days, monthKey, weekStart, sources, today, onPick, onOpenDa
           const items = day.items;
           const shown = items.slice(0, 3);
           const more = items.length - shown.length;
-          const cap = capacityText(day, sources.plan);
+          const cap = capacityText(day);
           return (
             <div key={day.date} className="cal-mcell" data-out={!day.date.startsWith(monthKey) || undefined} data-today={day.date === today || undefined}>
               <div className="row between">
@@ -299,10 +300,11 @@ function CalendarPage() {
       {empty && data?.sources.google && <p className="small muted" style={{ marginTop: 10 }}>Nothing on your visible calendars in this {unit}.</p>}
       <div className="cal-legend small">
         <span className="cal-legend-dusk" aria-hidden="true" />
-        <Why source="Bennett 2018">The shaded evening starts at each day’s hard stop. Detaching after hours has the strongest link to lower fatigue.</Why>
-      </div>
-      <div className="cal-legend small">
-        <Why>Work sessions and meetings always show here so planning stays honest. Milestones and deadlines follow each project’s separation setting.</Why>
+        <span>After your stop</span>
+        <InfoTip label="About this calendar">
+          <Why source="Bennett 2018">The shaded evening starts at each day’s hard stop. Detaching after hours has the strongest link to lower fatigue.</Why>
+          <p style={{ margin: '8px 0 0' }}>Work sessions and meetings always show here so planning stays honest. Milestones and deadlines follow each project’s separation setting.</p>
+        </InfoTip>
       </div>
       <EventSheet picked={picked} onClose={() => setPicked(null)} />
     </Page>

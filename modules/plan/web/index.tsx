@@ -7,7 +7,7 @@ import { queryClient } from '@web/lib/query';
 import { useDay } from '@web/lib/hooks';
 import { serverNow } from '@web/lib/hooks';
 import { api } from '@web/lib/api';
-import { Section, Group, Item, Button, Check, Tag, Sheet, Input, Select, TextArea, Banner, CapacityBar, Empty, Icon, toast } from '@web/ui';
+import { Section, Group, Item, Button, Check, Tag, Sheet, Input, Select, TextArea, CapacityBar, Empty, Icon, Step, Menu, toast, type MenuItem } from '@web/ui';
 import { fmtDur, fmtDayLong, fmtTime, fmtTimeShort, relDay, dt } from '@web/lib/format';
 import type { PlanService } from '../manifest';
 import './plan.css';
@@ -158,49 +158,6 @@ function DropSheet({ task, onClose }: { task: Row; onClose: () => void }) {
   );
 }
 
-/** Over capacity: every remedy per task. Accept Plan stays disabled until the load fits. */
-function TriagePanel({ p, date, mustDo }: { p: DayPlan; date: string; mustDo: ReturnType<typeof useMustDo> }) {
-  const [sel, setSel] = useState<Set<string>>(new Set());
-  const [moving, setMoving] = useState<string[] | null>(null);
-  const [dropping, setDropping] = useState<Row | null>(null);
-  const [shrinking, setShrinking] = useState<string | null>(null);
-  const [mins, setMins] = useState('30');
-  const tasks = [...p.mustDos.filter((t) => !t.done), ...p.homework, ...p.other].sort((a, b) => b.paddedMin - a.paddedMin);
-  const toggle = (id: string) => setSel((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  return (
-    <Section title="Over capacity" why="Changing workload beats coping techniques (Panagioti 2017)"
-      end={<Button disabled={!sel.size} onClick={() => setMoving([...sel])}>Move Selected…</Button>}>
-      <Group className="plan-triage">
-        <Banner tone="amber" icon="TriangleAlert">
-          <strong>Planned work is {fmtDur(p.capacity.overByMin)} more than the time you have.</strong> Pick what moves, shrinks, becomes optional, or goes. Start with the biggest.
-        </Banner>
-        {tasks.map((t) => (
-          <Item key={t.id}>
-            <input type="checkbox" checked={sel.has(t.id)} onChange={() => toggle(t.id)} aria-label={`Select ${t.content}`} />
-            <div className="title"><div className="ellipsis">{t.content}</div><div className="sub">{fmtDur(t.paddedMin)} planned{t.lane === 'homework' ? ' · Homework' : ''}</div></div>
-            {shrinking === t.id ? (
-              <span className="row">
-                <Input type="number" min={5} step={5} style={{ width: 64 }} autoFocus value={mins} onChange={(e) => setMins(e.target.value)} aria-label="New estimate in minutes" />
-                <Button variant="primary" onClick={() => { quietly(send(`/api/todoist/tasks/${t.id}/estimate`, { minutes: Math.round(Number(mins)) })); setShrinking(null); }}>Set</Button>
-                <Button variant="plain" onClick={() => setShrinking(null)}>Cancel</Button>
-              </span>
-            ) : (
-              <div className="plan-actions">
-                <Button variant="plain" onClick={() => setMoving([t.id])}>Move…</Button>
-                <Button variant="plain" onClick={() => void mustDo.makeOptional(t.id, t.content)}>Optional</Button>
-                <Button variant="plain" onClick={() => { setMins(String(Math.max(5, Math.round(t.effectiveMin / 2)))); setShrinking(t.id); }}>Shrink</Button>
-                <Button variant="plain" onClick={() => setDropping(t)}>Drop…</Button>
-              </div>
-            )}
-          </Item>
-        ))}
-      </Group>
-      {moving && <MoveSheet ids={moving} date={date} onClose={() => { setMoving(null); setSel(new Set()); }} />}
-      {dropping && <DropSheet task={dropping} onClose={() => setDropping(null)} />}
-    </Section>
-  );
-}
-
 function AddFromTodoist({ shown, onPick }: { shown: Set<string>; onPick: (id: string, title: string) => void }) {
   const all = useApi<{ id: string; content: string; due: { date: string } | null }[]>('/api/todoist/tasks');
   const options = (all.data ?? []).filter((t) => !shown.has(t.id)).slice(0, 60);
@@ -222,6 +179,8 @@ function PlanPage() {
   const mustDo = useMustDo(date);
   const gate = useUrgencyGate();
   const [busy, setBusy] = useState(false);
+  const [moving, setMoving] = useState<string[] | null>(null);
+  const [dropping, setDropping] = useState<Row | null>(null);
   if (!p || !date) return <Page title="Plan the Day" width="narrow"><div /></Page>;
   const over = p.capacity.loadMin > p.capacity.freeMin;
   const shown = new Set([...p.mustDos, ...p.optional, ...p.homework, ...p.other].map((t) => t.id));
@@ -233,6 +192,13 @@ function PlanPage() {
       if (out.changeSetId) navigate(`/changes/${out.changeSetId}`); else toast(out.text || 'Claude had nothing to suggest.');
     } catch { /* toasted */ } finally { setBusy(false); }
   };
+  const optional = (t: Row) => <Button variant="plain" onClick={() => void mustDo.makeOptional(t.id, t.content)}>Optional</Button>;
+  const promote = (t: Row) => <Button variant="plain" onClick={() => void mustDo.add(t.id, t.content)}>Make Must-Do</Button>;
+  const more = (t: Row, first: MenuItem[] = []) => (
+    <Menu label={`More for ${t.content}`} items={[...first,
+      { label: 'Move to Another Day…', onSelect: () => setMoving([t.id]) },
+      { label: 'Drop…', danger: true, onSelect: () => setDropping(t) }]} />
+  );
   return (
     <Page title="Plan the Day" subtitle={fmtDayLong(date)} width="narrow"
       actions={<>
@@ -248,55 +214,48 @@ function PlanPage() {
           </div>
           <CapacityBar loadMin={p.capacity.loadMin} freeMin={p.capacity.freeMin} />
           <p className={`small ${over ? 'plan-over' : 'muted'}`} style={{ marginTop: 8 }}>
-            {over ? `Over by ${fmtDur(p.capacity.overByMin)}. Accept Plan unlocks when it fits.` : p.blockers.length ? p.blockers[0] : 'Fits, with room for overruns.'}
+            {over ? `Over by ${fmtDur(p.capacity.overByMin)}. Make tasks optional, move them, or lower estimates until it fits.` : p.blockers.length ? p.blockers[0] : 'Fits, with room for overruns.'}
           </p>
         </Group>
       </Section>
 
-      {over && <TriagePanel p={p} date={date} mustDo={mustDo} />}
-
       <Section title="Must-dos" why="Fewer priorities, more finished (Ivy Lee method)"
-        end={<Tag tone={p.cap.used > p.cap.limit ? 'amber' : undefined}>{p.cap.used} of {p.cap.limit}</Tag>}
+        meta={<span className={p.cap.used > p.cap.limit ? 'plan-over' : undefined}>{p.cap.used} of {p.cap.limit}</span>}
         footer={p.cap.used > p.cap.limit ? <span className="plan-over">That’s over the limit. Make one optional or swap one out.</span> : undefined}>
         <Group>
           {p.mustDos.map((t) => (
             <PlanRow key={t.id} t={t} date={date} gate={gate}
-              actions={t.done ? <Tag tone="green">Done</Tag> : <>
-                <Button variant="plain" onClick={() => void mustDo.makeOptional(t.id, t.content)}>Optional</Button>
-                <Button variant="plain" onClick={() => mustDo.remove(t.id)} aria-label={`Remove ${t.content} from must-dos`}>Remove</Button></>} />
+              actions={t.done ? <Tag tone="green">Done</Tag> : more(t, [
+                { label: 'Make Optional', onSelect: () => void mustDo.makeOptional(t.id, t.content) },
+                { label: 'Remove from Must-dos', onSelect: () => mustDo.remove(t.id) }])} />
           ))}
-          {!p.mustDos.length && <div className="empty">Nothing chosen yet. Pick up to {p.cap.limit} that would make today a good day.</div>}
+          {!p.mustDos.length && <div className="empty">Pick up to {p.cap.limit} that would make today a good day.</div>}
           <AddFromTodoist shown={shown} onPick={(id, title) => void mustDo.add(id, title)} />
         </Group>
       </Section>
 
       {p.homework.length > 0 && (
         <Section title="Homework" why="Its own lane: it counts toward capacity, not toward the must-do limit">
-          <Group>{p.homework.map((t) => <PlanRow key={t.id} t={t} date={date} gate={gate} actions={<Button variant="plain" onClick={() => void mustDo.makeOptional(t.id, t.content)}>Optional</Button>} />)}</Group>
+          <Group>{p.homework.map((t) => <PlanRow key={t.id} t={t} date={date} gate={gate} actions={<>{optional(t)}{more(t)}</>} />)}</Group>
         </Section>
       )}
 
       {p.other.length > 0 && (
-        <Section title="Other tasks due" why="Everything else dated for today, including what’s overdue">
-          <Group>
-            {p.other.map((t) => (
-              <PlanRow key={t.id} t={t} date={date} gate={gate}
-                actions={<><Button variant="plain" onClick={() => void mustDo.add(t.id, t.content)}>Make Must-Do</Button><Button variant="plain" onClick={() => void mustDo.makeOptional(t.id, t.content)}>Optional</Button></>} />
-            ))}
-          </Group>
+        <Section title="Other tasks due" why="Everything else dated for today, including what’s overdue"
+          end={over && p.other.length > 1 ? <Button size="small" onClick={() => setMoving(p.other.map((t) => t.id))}>Move All…</Button> : undefined}>
+          <Group>{p.other.map((t) => <PlanRow key={t.id} t={t} date={date} gate={gate} actions={<>{promote(t)}{optional(t)}{more(t)}</>} />)}</Group>
         </Section>
       )}
 
       {p.optional.length > 0 && (
         <Section title="Optional" why="On the list, but not counted in the limit or the load">
-          <Group>
-            {p.optional.map((t) => (
-              <PlanRow key={t.id} t={t} date={date} gate={gate}
-                actions={<><Button variant="plain" onClick={() => void mustDo.add(t.id, t.content)}>Make Must-Do</Button><Button variant="plain" onClick={() => mustDo.remove(t.id)}>Remove</Button></>} />
-            ))}
-          </Group>
+          <Group>{p.optional.map((t) => <PlanRow key={t.id} t={t} date={date} gate={gate} actions={<>{promote(t)}{more(t, [{ label: 'Remove from Plan', onSelect: () => mustDo.remove(t.id) }])}</>} />)}</Group>
         </Section>
       )}
+      <DeepBlockWidget />
+      <MessagesWidget />
+      {moving && <MoveSheet ids={moving} date={date} onClose={() => setMoving(null)} />}
+      {dropping && <DropSheet task={dropping} onClose={() => setDropping(null)} />}
       {mustDo.sheet}
       {gate.sheet}
     </Page>
@@ -322,10 +281,7 @@ function MustDosWidget() {
   );
   return (
     <Section title="Must-dos" why="Fewer priorities, more finished (Ivy Lee method)"
-      end={<>
-        <Tag tone={p.cap.used > p.cap.limit ? 'amber' : undefined}>{p.cap.used} of {p.cap.limit}</Tag>
-        <Button onClick={() => navigate('/plan')}>Plan the Day</Button>
-      </>}>
+      meta={<span className={p.cap.used > p.cap.limit ? 'plan-over' : undefined}>{p.cap.used} of {p.cap.limit}</span>}>
       <Group>
         {p.mustDos.map(rowFor)}
         {p.optional.length > 0 && <div className="plan-sublabel">Optional</div>}
@@ -334,7 +290,6 @@ function MustDosWidget() {
           <Empty action={<Button variant="primary" onClick={() => navigate('/plan')}>Plan the Day</Button>}>Choose up to {p.cap.limit} things that would make today a good day.</Empty>
         )}
       </Group>
-      {p.acceptedAt && <div className="plan-footnote tiny faint">Plan accepted at {fmtTime(p.acceptedAt)}.</div>}
     </Section>
   );
 }
@@ -356,6 +311,20 @@ function HomeworkWidget() {
       </Group>
     </Section>
   );
+}
+
+/** Today's second step: what's planned against the time before the stop. */
+function PlanStep() {
+  const { date, plan: p } = usePlanDay();
+  const [, navigate] = useLocation();
+  if (!p || !date) return null;
+  const c = p.capacity;
+  const over = c.loadMin > c.freeMin;
+  const status = over ? `Over by ${fmtDur(c.overByMin)}`
+    : p.acceptedAt ? `Accepted ${fmtTime(p.acceptedAt)}`
+    : p.cap.used ? `${p.cap.used} of ${p.cap.limit} must-dos picked`
+    : `${fmtDur(c.freeMin)} free before your stop`;
+  return <Step icon="ListChecks" title="Plan" state={p.acceptedAt && !over ? 'done' : 'todo'} tone={over ? 'amber' : undefined} status={status} cta={over ? 'Triage' : 'Plan the Day'} onClick={() => navigate('/plan')} />;
 }
 
 type TriageDialog = { kind: 'slot' | 'delegate' | 'drop'; task: TriageTask };
@@ -529,6 +498,6 @@ function MessagesWidget() {
 export default defineWebModule({
   id: 'plan',
   routes: [{ path: '/plan', component: PlanPage, work: true }],
-  widgets: { 'must-dos': MustDosWidget, homework: HomeworkWidget, 'carry-triage': CarryTriageWidget, 'deep-block': DeepBlockWidget, messages: MessagesWidget },
+  widgets: { step: PlanStep, 'must-dos': MustDosWidget, homework: HomeworkWidget, 'carry-triage': CarryTriageWidget },
   commands: [{ id: 'plan.open', label: 'Plan the day', group: 'Plan', run: () => '/plan' }],
 });

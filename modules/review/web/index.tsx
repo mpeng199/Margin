@@ -5,7 +5,7 @@ import { Page } from '@web/app/Page';
 import { api } from '@web/lib/api';
 import { useApi, queryClient } from '@web/lib/query';
 import { useDay } from '@web/lib/hooks';
-import { Section, Group, Item, Button, Check, Segmented, Field, Input, Select, TextArea, Tag, Banner, Empty, Spinner, Why, toast } from '@web/ui';
+import { Section, Group, Item, Button, Check, Segmented, Field, Input, Select, TextArea, Tag, Banner, Empty, Spinner, Step, Why, InfoTip, toast } from '@web/ui';
 import { dt, fmtDay, fmtDayLong, fmtDur, fmtTime, fmtTimeShort, relDay } from '@web/lib/format';
 import type { AutoStats, DeadlineItem, TriageItem } from '../context';
 import type { SlotOption } from '../changes';
@@ -176,8 +176,10 @@ function Wizard({ cur, c }: { cur: Current; c: Ctx }) {
     <Page title="Weekly review" subtitle={`Week of ${fmtDay(cur.weekStart)} · about ${cur.durationMin} minutes`} width="narrow">
       <header className="rv-head">
         <div className="rv-eyebrow"><span className="num">Step {L.step + 1} of {steps.length}</span></div>
-        <h2 ref={head} tabIndex={-1}>{step.label}</h2>
-        {step.why && <p className="small muted"><Why source={step.source ?? undefined}>{step.why}</Why></p>}
+        <div className="row">
+          <h2 ref={head} tabIndex={-1}>{step.label}</h2>
+          {step.why && <InfoTip label="Why this step?"><Why source={step.source ?? undefined}>{step.why}</Why></InfoTip>}
+        </div>
         <nav className="rv-dots" aria-label="Review steps">
           {steps.map((s, i) => (
             <button key={s.id} type="button" aria-label={`Step ${i + 1}: ${s.label}`} title={s.label} aria-current={i === L.step ? 'step' : undefined}
@@ -237,7 +239,7 @@ function ScorePanel({ ctl: { c, cur, L, update } }: { ctl: Ctl }) {
           <Slider label="I’m effective" hint="How much did your work this week feel like it counted?" value={L.scores.effective} last={prev?.effective} ends={['Not at all', 'Very']} onChange={set('effective')} />
         </Group>
       </Section>
-      <Section title="Measured, not scored" why={<Why>{fmtDay(cur.lookback.from)} to {fmtDay(cur.lookback.to)}</Why>}>
+      <Section title="Measured, not scored" meta={`${fmtDay(cur.lookback.from)} to ${fmtDay(cur.lookback.to)}`}>
         <Group>
           <Item>
             <div className="title">Sleep</div>
@@ -269,7 +271,7 @@ function TriagePanel({ ctl: { c, cur, L, update } }: { ctl: Ctl }) {
   const decided = c.triage.filter((t) => L.triage[t.id]).length;
   if (!c.triage.length) return <Section><Group><Empty>Nothing was carried over this week.</Empty></Group></Section>;
   return (
-    <Section title={`${c.triage.length} carried over`} why={<Why>{decided} decided</Why>}>
+    <Section title={`${c.triage.length} carried over`} meta={`${decided} decided`}>
       <Group>
         {c.triage.map((t) => {
           const d = L.triage[t.id];
@@ -311,7 +313,7 @@ function PrioritiesPanel({ ctl: { c, L, update } }: { ctl: Ctl }) {
   const set = (i: number, patch: Partial<Priority>) => update({ priorities: ps.map((p, n) => (n === i ? { ...p, ...patch } : p)) });
   const refValue = (p: Priority) => (p.ref ? `${p.ref.type}:${p.ref.id}` : '');
   return (
-    <Section title="Next week" why={<Why>At most three</Why>}>
+    <Section title="Next week" meta="At most three">
       <Group>
         {ps.map((p, i) => {
           const options = [...(p.slot ? [{ ...p.slot, date: p.slot.start.slice(0, 10) }] : []), ...(slots.data ?? []).filter((o) => o.start !== p.slot?.start)];
@@ -476,7 +478,7 @@ function DeadlinesPanel({ ctl: { c, L, update } }: { ctl: Ctl }) {
   const n = c.deadlines.filter(unplanned).length;
   if (!c.deadlines.length) return <Section><Group><Empty>No deadlines or due dates in the next three weeks.</Empty></Group></Section>;
   return (
-    <Section title="Next three weeks" why={<Why>{n ? `${n} without a plan` : 'Every one has a plan'}</Why>}>
+    <Section title="Next three weeks" meta={n ? `${n} without a plan` : 'Every one has a plan'}>
       <Group>
         {c.deadlines.map((x) => (
           <Item key={x.key} className="rv-stack">
@@ -515,7 +517,7 @@ function RulesPanel({ ctl: { c, cur, refresh } }: { ctl: Ctl }) {
         </Group>
       </Section>
       {c.required.length > 0 && (
-        <Section title="Required before you finish" why={<Why>{c.required.filter((r) => !done[r.id]).length} open</Why>}>
+        <Section title="Required before you finish" meta={`${c.required.filter((r) => !done[r.id]).length} open`}>
           <Group>{c.required.map((r) => <RequiredRow key={r.id} r={r} done={done[r.id]?.how} maintain={c.projects.list.filter((p) => p.status === 'maintain')} refresh={refresh} />)}</Group>
         </Section>
       )}
@@ -690,7 +692,7 @@ function SummaryBlock({ ctl: { c, cur, L, update, flush } }: { ctl: Ctl }) {
   const aiText = source === 'claude';
   return (
     <>
-      <Section title="Notes" why={<Why>Optional</Why>}>
+      <Section title="Notes" meta="Optional">
         <TextArea rows={3} className="rv-full" aria-label="Notes for this week" maxLength={4000} placeholder="Anything else worth remembering about this week" value={L.notes} onChange={(e) => update({ notes: e.target.value })} />
       </Section>
       <Section title="Summary" end={c.ai ? <Button onClick={run} disabled={busy} icon="Sparkles">{aiText ? 'Rewrite Summary' : 'Write Summary'}</Button> : <Button variant="plain" onClick={run} disabled={busy}>Refresh</Button>}
@@ -717,12 +719,7 @@ function DueWidget() {
   const r = q.data;
   if (!r || !r.due || r.completed || day.data?.mode !== 'day') return null;
   const started = !!r.draft.startedAt;
-  return (
-    <Banner icon="ClipboardCheck" why="Same ratings, same questions every week, so a trend shows up in numbers (Panagioti 2017)."
-      action={<Button variant="primary" onClick={() => navigate('/review')}>{started ? 'Continue Review' : 'Start Review'}</Button>}>
-      <strong>Weekly review · about {r.durationMin} minutes</strong> Scores, carry-overs, three priorities, project statuses, deadlines.
-    </Banner>
-  );
+  return <Step icon="ClipboardCheck" title="Weekly Review" state={started ? 'live' : 'todo'} status={`About ${r.durationMin} minutes`} cta={started ? 'Continue' : 'Start Review'} onClick={() => navigate('/review')} />;
 }
 
 export default defineWebModule({

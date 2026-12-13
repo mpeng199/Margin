@@ -44,13 +44,14 @@ test('onboarding → daily loop → evening → morning → weekly review → pr
   await expect(page.getByRole('heading', { name: 'Schedule' })).toBeVisible();
   await expect(page.getByText(/Stabilize/).first()).toBeVisible();
 
-  // Morning check-in widget (still unsubmitted today)
+  // Morning check-in: the first step tile opens a sheet
+  await page.getByRole('button', { name: /^Check In/ }).click();
   await page.getByRole('button', { name: '6', exact: true }).first().click();
   await page.getByRole('button', { name: /Save Check-in/i }).click();
   await expect(page.getByText(/energy 6/)).toBeVisible();
 
   // ---------------- Plan within the caps
-  await page.getByRole('button', { name: 'Plan the Day' }).first().click();
+  await page.getByRole('button', { name: /^Plan/ }).first().click();
   await expect(page).toHaveURL(/\/plan/);
   const accept = page.getByRole('button', { name: 'Accept Plan' });
   // Over capacity → triage until it fits
@@ -102,7 +103,7 @@ test('onboarding → daily loop → evening → morning → weekly review → pr
   // ---------------- Next morning
   await clock(page, '2026-10-27T07:05:00-04:00');
   await page.goto('/today');
-  await expect(page.getByText('Morning check-in')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Check In.*How did you sleep/ })).toBeVisible();
   await expect(page.getByText('Buy poster board')).toBeVisible(); // From last night
 
   // ---------------- Weekly review (Sunday Nov 1, the 25-hour day)
@@ -119,7 +120,7 @@ test('onboarding → daily loop → evening → morning → weekly review → pr
   await expect(page).toHaveURL(/\/(changes|today|review)/);
 
   // ---------------- A project tab with its own timeline
-  await page.goto('/today');
+  await page.goto('/projects');
   await page.getByRole('link', { name: /Delphic Medicine/ }).first().click();
   await expect(page).toHaveURL(/\/projects\//);
   await page.getByRole('button', { name: 'Timeline' }).click();

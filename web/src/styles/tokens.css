@@ -1,50 +1,57 @@
 /*
  * Margin design tokens.
  * Controls follow the platform (system type, system accent). Identity lives in one place:
- * the horizon — day vs. dusk. Evening mode swaps the surface tokens for the dusk set.
+ * the sky over the day — morning, afternoon, golden hour, dusk. Evening mode swaps the surface
+ * tokens for the dusk set.
  */
 :root {
   color-scheme: light dark;
 
-  /* Type — macOS text styles (pt == CSS px at 1x) */
+  /* Type — macOS text styles, one step roomier than the 13 pt default for long reading sessions */
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', system-ui, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
-  --t-large: 26px;  /* Large Title */
+  --t-display: 56px; /* the one big number on a screen */
+  --t-large: 28px;   /* page title */
   --t-title1: 22px;
-  --t-title2: 17px;
+  --t-title2: 17px;  /* section title */
   --t-title3: 15px;
-  --t-body: 13px;
-  --t-callout: 12px;
-  --t-sub: 11px;
-  --t-foot: 10px;
+  --t-body: 14px;
+  --t-callout: 13px;
+  --t-sub: 12px;
+  --t-foot: 11px;
 
   /* Space (4-pt grid) and shape: radius grows with the size of the container */
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s10: 40px;
-  --r-control: 6px;
-  --r-group: 10px;
-  --r-sheet: 14px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s10: 40px; --s12: 48px;
+  --r-control: 8px;
+  --r-group: 14px;
+  --r-sheet: 18px;
+  --r-pill: 999px;
 
   /* Platform accent — the shell injects the macOS accent color; browsers fall back to system blue */
   --accent: #007aff;
   --accent-ink: #fff;
+  /* Accent as text on light surfaces: darkened so 13–14 px labels clear 4.5:1 (#007aff → ~#0062cc, 5.4:1) */
+  --accent-text: color-mix(in srgb, var(--accent), black 18%);
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
 
   /* Light surfaces */
-  --bg-window: #f5f5f7;
-  --bg-sidebar: rgba(236, 236, 240, 0.86);
-  --bg-content: #fbfbfd;
+  --bg-window: #ececf0;
+  --bg-sidebar: rgba(234, 234, 239, 0.82);
+  --bg-content: #f5f5f7;
   --bg-group: #ffffff;
   --bg-control: #ffffff;
-  --bg-hover: rgba(0, 0, 0, 0.045);
-  --bg-selected: rgba(0, 0, 0, 0.075);
-  --bg-inset: rgba(0, 0, 0, 0.035);
-  --ink: rgba(0, 0, 0, 0.86);
-  --ink-2: rgba(0, 0, 0, 0.56);
-  --ink-3: rgba(0, 0, 0, 0.34);
-  --line: rgba(0, 0, 0, 0.09);
-  --line-strong: rgba(0, 0, 0, 0.16);
-  --shadow-control: 0 0.5px 1px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
-  --shadow-float: 0 12px 40px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+  --bg-hover: rgba(0, 0, 0, 0.04);
+  --bg-selected: rgba(0, 0, 0, 0.07);
+  --bg-inset: rgba(0, 0, 0, 0.045);
+  --ink: rgba(0, 0, 0, 0.88);
+  --ink-2: rgba(0, 0, 0, 0.58);   /* secondary text: #6b6b6b on white, 5.3:1 */
+  --ink-3: rgba(0, 0, 0, 0.4);    /* placeholders, disabled, decoration — not body text */
+  --line: rgba(0, 0, 0, 0.08);
+  --line-strong: rgba(0, 0, 0, 0.15);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+  --shadow-control: 0 0.5px 1px rgba(0, 0, 0, 0.1), 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+  --shadow-float: 0 18px 50px rgba(0, 0, 0, 0.18), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
 
   /* Signals — one meaning each */
   --amber: #b25000;          /* over capacity / needs a decision   (5.3:1 on white) */
@@ -60,28 +67,38 @@
   --dusk-soft: rgba(89, 97, 143, 0.14);
   --dusk-deep: #2c3152;
 
+  /* The sky over Today, by time of day (dark ink on all but dusk) */
+  --sky-morning: linear-gradient(155deg, #e6effb 0%, #f6f1e7 100%);
+  --sky-afternoon: linear-gradient(155deg, #fbf2df 0%, #f4e0bd 100%);
+  --sky-golden: linear-gradient(155deg, #fbe4c6 0%, #f1c0a3 100%);
+  --sky-dusk: linear-gradient(155deg, #4d5587 0%, #252a48 100%);
+  --sky-ink: rgba(30, 24, 16, 0.9);
+  --sky-ink-2: rgba(30, 24, 16, 0.62);
+
   --focus-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
   --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg-window: #1e1e20;
-    --bg-sidebar: rgba(40, 40, 44, 0.82);
+    --bg-window: #19191b;
+    --bg-sidebar: rgba(38, 38, 42, 0.8);
     --bg-content: #1c1c1e;
-    --bg-group: #2a2a2d;
-    --bg-control: #3a3a3d;
+    --bg-group: #262628;
+    --bg-control: #38383b;
     --bg-hover: rgba(255, 255, 255, 0.06);
     --bg-selected: rgba(255, 255, 255, 0.1);
-    --bg-inset: rgba(255, 255, 255, 0.05);
-    --ink: rgba(255, 255, 255, 0.88);
-    --ink-2: rgba(255, 255, 255, 0.6);
-    --ink-3: rgba(255, 255, 255, 0.36);
-    --line: rgba(255, 255, 255, 0.09);
+    --bg-inset: rgba(255, 255, 255, 0.06);
+    --ink: rgba(255, 255, 255, 0.9);
+    --ink-2: rgba(255, 255, 255, 0.62);  /* #a5a5a6 on #262628, 6.6:1 */
+    --ink-3: rgba(255, 255, 255, 0.4);
+    --line: rgba(255, 255, 255, 0.08);
     --line-strong: rgba(255, 255, 255, 0.16);
+    --shadow-card: 0 0 0 0.5px rgba(255, 255, 255, 0.07);
     --shadow-control: 0 0 0 0.5px rgba(255, 255, 255, 0.12);
-    --shadow-float: 0 16px 48px rgba(0, 0, 0, 0.5), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+    --shadow-float: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
     --accent: #0a84ff;
+    --accent-text: color-mix(in srgb, var(--accent), white 22%);
     --amber: #ffb340;
     --amber-soft: rgba(255, 179, 64, 0.14);
     --green: #4cd964;
@@ -92,41 +109,49 @@
     --dusk: #9aa3d6;
     --dusk-soft: rgba(154, 163, 214, 0.14);
     --dusk-deep: #c9cff0;
+    --sky-morning: linear-gradient(155deg, #1f2938 0%, #25262c 100%);
+    --sky-afternoon: linear-gradient(155deg, #2e2a22 0%, #29241f 100%);
+    --sky-golden: linear-gradient(155deg, #3b2b24 0%, #3a2431 100%);
+    --sky-dusk: linear-gradient(155deg, #2a3052 0%, #15182a 100%);
+    --sky-ink: rgba(255, 255, 255, 0.92);
+    --sky-ink-2: rgba(255, 255, 255, 0.64);
   }
 }
 
 /* Evening: the app sets. Same layout, cooler and dimmer surfaces, accent becomes dusk. */
 [data-mode='evening'] {
-  --bg-window: #eceef5;
-  --bg-content: #f3f4f9;
+  --bg-window: #e6e8f1;
+  --bg-content: #eef0f7;
   --bg-group: #fafbfe;
   --accent: #4f5888;
-  --ink: rgba(20, 24, 48, 0.84);
-  --ink-2: rgba(20, 24, 48, 0.55);
+  --accent-text: #4f5888;
+  --ink: rgba(20, 24, 48, 0.86);
+  --ink-2: rgba(20, 24, 48, 0.6);
 }
 @media (prefers-color-scheme: dark) {
   [data-mode='evening'] {
-    --bg-window: #12141c;
-    --bg-content: #151824;
-    --bg-group: #1d2130;
+    --bg-window: #111319;
+    --bg-content: #141722;
+    --bg-group: #1c202e;
     --bg-control: #282d40;
     --accent: #9aa3d6;
+    --accent-text: #aab2e0;
     --accent-ink: #12141c;
-    --ink: rgba(232, 230, 244, 0.86);
-    --ink-2: rgba(232, 230, 244, 0.56);
-    --ink-3: rgba(232, 230, 244, 0.34);
+    --ink: rgba(232, 230, 244, 0.88);
+    --ink-2: rgba(232, 230, 244, 0.6);
+    --ink-3: rgba(232, 230, 244, 0.38);
   }
 }
 
 @media (prefers-contrast: more) {
-  :root { --line: rgba(0, 0, 0, 0.24); --ink-2: rgba(0, 0, 0, 0.7); --ink-3: rgba(0, 0, 0, 0.55); }
+  :root { --line: rgba(0, 0, 0, 0.24); --ink-2: rgba(0, 0, 0, 0.72); --ink-3: rgba(0, 0, 0, 0.58); --shadow-card: 0 0 0 1px rgba(0, 0, 0, 0.3); }
 }
 @media (prefers-contrast: more) and (prefers-color-scheme: dark) {
-  :root { --line: rgba(255, 255, 255, 0.28); --ink-2: rgba(255, 255, 255, 0.76); --ink-3: rgba(255, 255, 255, 0.58); }
+  :root { --line: rgba(255, 255, 255, 0.28); --ink-2: rgba(255, 255, 255, 0.78); --ink-3: rgba(255, 255, 255, 0.6); --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.3); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  :root { --bg-sidebar: #ececf0; }
+  :root { --bg-sidebar: #eaeaef; }
 }
 @media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: dark) {
-  :root { --bg-sidebar: #28282c; }
+  :root { --bg-sidebar: #26262a; }
 }

@@ -143,14 +143,15 @@ const conditions: RuleCondition[] = [
 export default defineModule({
   id: 'shutdown',
   name: 'Shutdown',
-  description: 'The hard-stop notifications, the 10-minute guided shutdown, and Evening mode.',
+  description: 'Stop reminders, a 10-minute shutdown, and Evening mode.',
   settings,
   migrations: [
     `CREATE TABLE shutdowns (date TEXT PRIMARY KEY, started_at TEXT, completed_at TEXT, minutes_after_stop INTEGER, summary TEXT);`,
   ],
   service: createShutdownService,
-  nav: [{ id: 'shutdown', label: 'Shutdown', icon: 'Moon', path: '/shutdown', section: 'secondary', order: 10 }],
+  nav: [{ id: 'shutdown', label: 'Shutdown', icon: 'Moon', path: '/shutdown', section: 'more', order: 70 }],
   widgets: [
+    { id: 'step', slot: 'today.loop', order: 30 },
     { id: 'countdown', slot: 'evening', order: 0 },
     { id: 'prompt', slot: 'evening', order: 5 },
   ],

@@ -56,11 +56,14 @@ defaulted → Settings UI is generated), `migrations` (append-only SQL), `servic
 modules call via `ctx.service(id)` / `ctx.maybe(id)`), `routes` (mounted at `/api/<id>`), `jobs`
 (`every` minutes or `at` wall-clock times), `notifications(ctx, date)` (planned per day, sent once per
 key), `emits`/`on` (events), `rules` (conditions/actions/defaults), `claude` (tools + context),
-`nav` and `widgets` (rendered by the web half).
+`nav` and `widgets` (rendered by the web half). A nav entry's `section` places it: `main` (sidebar),
+`secondary` (sidebar foot), `more` (Go menu, ⌘K and Today tiles only); `group: 'progress'` folds it into the
+Progress tabs. Keep the sidebar at five places; a new feature is usually a `more` entry or a Today tile.
 
 The web half `modules/<id>/web/index.tsx` default-exports `defineWebModule({ id, routes, widgets,
-commands, settingsPanel, sidebar })` from `@web/lib/module`. Widget slots: `today.banner`,
-`today.main`, `today.side`, `evening`, `offday`. Routes with `work: true` and nav entries with
+commands, settingsPanel, settingsHide })` from `@web/lib/module`. Widget slots: `today.head` (beside the
+date), `today.hero` (the sky), `today.loop` (one `<Step>` tile each), `today.banner` (only when something needs
+a decision), `today.main`, `today.side`, `evening`, `offday`. Routes with `work: true` and nav entries with
 `work: true` are gated in Evening mode and on the off-day.
 
 ### Cross-module services (call through `ctx.maybe` when the module is optional)
@@ -91,7 +94,7 @@ commands, settingsPanel, sidebar })` from `@web/lib/module`. Widget slots: `toda
 `brain.note_created`, `brain.note_changed`, `brain.note_renamed`, `brain.note_deleted`, `brain.note_restored`,
 `brain.compiled`, `brain.imported` (body autosaves emit nothing).
 
-### Second brain (`modules/brain`)
+### Second brain (`modules/brain`, called Notes in the app)
 
 Notes have two texts: `body` (the person's) and `auto` + `auto_wellbeing` (compiled from other modules by
 `compile.ts`, read-only, never touches `body`). To surface a new module's data in the brain, add a generator to
@@ -108,10 +111,13 @@ Notes have two texts: `body` (the person's) and `auto` + `auto_wellbeing` (compi
   Tests pin the clock with `testApp({ at: '…' })` and must cover the Nov 1, 2026 DST change where
   time matters.
 - **Copy**: direct and specific, no cheerleading, no guilt; misses are data. Every core rule shows
-  a one-line why with its source (`<Section why=…>` or `<Why source=…>`). Buttons in Title Case,
+  a one-line why with its source (`<Section why=…>` or `<Why source=…>`), shown behind an ⓘ, never as
+a paragraph. Buttons in Title Case,
   body in sentence case. Errors say what happened and what to do.
-- **UI**: build from `@web/ui` (Section/Group/Item lists, Button, Sheet, Banner, Tag, Toggle, …) and
-  tokens in `web/src/styles/tokens.css`. Module-specific CSS goes in `modules/<id>/web/<id>.css`
+- **UI**: build from `@web/ui` (Section/Group/Item lists, Button, Sheet, Banner, Tag, Toggle, InfoTip,
+  Menu for ⋯ row actions, Disclosure for lists people rarely open, Step, …) and tokens in
+  `web/src/styles/tokens.css`. One primary action per screen; a row shows its likeliest action and puts the
+  rest in a `Menu`. See `docs/DESIGN.md`. Module-specific CSS goes in `modules/<id>/web/<id>.css`
   imported by the module's web file, using the tokens. Accent = system accent; amber = needs a
   decision; red = Get help only; dusk = evening.
 - **Data fetching**: `useApi(path)` / `useAction(method, path)`; every bus event refetches.

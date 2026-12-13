@@ -4,7 +4,7 @@ import { defineWebModule } from '@web/lib/module';
 import { Page } from '@web/app/Page';
 import { WidgetSlot } from '@web/app/WidgetSlot';
 import { useApi, useAction } from '@web/lib/query';
-import { Section, Group, Item, Button, IconButton, Input, Sheet, Banner, Why, Empty, toast } from '@web/ui';
+import { Section, Group, Item, Button, IconButton, Input, Sheet, Banner, Why, InfoTip, Empty, toast } from '@web/ui';
 import { fmtDayLong, fmtTime, fmtTimeShort } from '@web/lib/format';
 import type { LeisureItem, OffDayTask, OffDayEvent, OffDayWarning } from '../manifest';
 import './offday.css';
@@ -93,12 +93,12 @@ function OffdayPage() {
   const q = useApi<OffdayState>('/api/offday/state');
   const s = q.data;
   return (
-    <Page title="Day off" subtitle={s ? (s.isToday ? fmtDayLong(s.date) : `Next: ${fmtDayLong(s.date)}`) : undefined} width="narrow">
+    <Page title="Day off" width="narrow" subtitle={s && <span className="row">{s.isToday ? fmtDayLong(s.date) : `Next: ${fmtDayLong(s.date)}`}
+      <InfoTip label="Why a day off?"><Why source="Panagioti 2017">Changing the workload and the schedule works better than coping techniques, so the day off is structural, not a reward.</Why></InfoTip></span>}>
       {s?.locked && <Banner tone="amber" icon="Lock">Off-day is non-negotiable this week.</Banner>}
       {s ? <Leisure items={s.leisure} /> : <Section><Group><Empty>Loading…</Empty></Group></Section>}
       <CaptureBox />
       <WidgetSlot slot="offday" />
-      <p className="od-why"><Why source="Panagioti 2017">Changing the workload and the schedule works better than coping techniques, so the day off is structural, not a reward.</Why></p>
     </Page>
   );
 }

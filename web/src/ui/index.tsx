@@ -2,11 +2,11 @@
  * Shared UI kit. Modules build screens from these so the app reads as one piece.
  * Vernacular: macOS System Settings (grouped inset lists), not a card grid.
  */
-import { icons, Check as CheckIcon, X } from 'lucide-react';
-import { useEffect, useRef, type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { icons, Check as CheckIcon, X, Info } from 'lucide-react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 export { toast } from './toast';
 
-type Btn = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'plain' | 'danger' | 'default'; size?: 'large'; icon?: string; kbd?: string };
+type Btn = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'plain' | 'danger' | 'default'; size?: 'large' | 'small'; icon?: string; kbd?: string };
 export function Button({ variant = 'default', size, icon, kbd, className = '', children, ...rest }: Btn) {
   const cls = ['btn', variant !== 'default' && variant, size, className].filter(Boolean).join(' ');
   return (
@@ -67,19 +67,92 @@ export const Input = (p: InputHTMLAttributes<HTMLInputElement>) => <input {...p}
 export const Select = ({ children, ...p }: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={`select ${p.className ?? ''}`}>{children}</select>;
 export const TextArea = (p: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...p} className={`textarea ${p.className ?? ''}`} />;
 
-/** A titled block. `why` is the one-line reason + source that every core rule carries. */
-export function Section({ title, why, end, footer, children, id }: { title?: ReactNode; why?: ReactNode; end?: ReactNode; footer?: ReactNode; children: ReactNode; id?: string }) {
+const InTip = createContext(false);
+
+/**
+ * The reason behind a rule, one click away instead of printed under every heading.
+ * Native popover (light dismiss, Escape, top layer) anchored to its ⓘ button.
+ */
+export function InfoTip({ children, label = 'Why?' }: { children: ReactNode; label?: string }) {
+  const id = `tip-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  return (
+    <>
+      <button type="button" className="info-btn" popoverTarget={id} aria-label={label} title={label} style={{ anchorName: `--${id}` } as CSSProperties}
+        onClick={(e) => e.stopPropagation()}>
+        <Info size={15} strokeWidth={2} aria-hidden="true" />
+      </button>
+      <div id={id} popover="auto" role="note" className="info-pop" style={{ positionAnchor: `--${id}` } as CSSProperties}>
+        <InTip.Provider value={true}>{children}</InTip.Provider>
+      </div>
+    </>
+  );
+}
+
+/** "5h 30m" with quiet units, for the sky cards. */
+export function HoursMinutes({ min }: { min: number }) {
+  const h = Math.floor(min / 60), m = min % 60;
+  return <>{h > 0 && <>{h}<small>h</small> </>}{m}<small>m</small></>;
+}
+
+export type MenuItem = { label: string; onSelect: () => void; danger?: boolean; disabled?: boolean };
+/** "⋯" pull-down for a row's less frequent actions: one level, light-dismiss, closes on choice. */
+export function Menu({ label, items }: { label: string; items: (MenuItem | false | null | undefined)[] }) {
+  const id = `menu-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const ref = useRef<HTMLDivElement>(null);
+  return (
+    <>
+      <IconButton icon="Ellipsis" label={label} aria-haspopup="menu" popoverTarget={id} style={{ anchorName: `--${id}` } as CSSProperties} onClick={(e) => e.stopPropagation()} />
+      <div id={id} ref={ref} popover="auto" role="menu" aria-label={label} className="menu-pop" style={{ positionAnchor: `--${id}` } as CSSProperties}>
+        {items.map((it) => it && (
+          <button key={it.label} type="button" role="menuitem" className={it.danger ? 'danger' : undefined} disabled={it.disabled}
+            onClick={(e) => { e.stopPropagation(); ref.current?.hidePopover(); it.onSelect(); }}>{it.label}</button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/**
+ * A titled block. `why` is the one-line reason + source that every core rule carries; it sits
+ * behind an ⓘ next to the title. `meta` is a short status shown inline ("2 open", "Optional").
+ */
+export function Section({ title, why, meta, end, footer, children, id }: { title?: ReactNode; why?: ReactNode; meta?: ReactNode; end?: ReactNode; footer?: ReactNode; children: ReactNode; id?: string }) {
   return (
     <section className="section" id={id}>
       {(title || end) && (
         <header>
           {title && <h2>{title}</h2>}
-          {why && <span className="why">{why}</span>}
+          {why && <InfoTip>{why}</InfoTip>}
+          {meta && <span className="meta">{meta}</span>}
           {end && <div className="end">{end}</div>}
         </header>
       )}
       {children}
       {footer && <footer>{footer}</footer>}
+    </section>
+  );
+}
+
+/** A step of the daily loop on Today. The first open step is highlighted by CSS; later ones wait. */
+export function Step({ icon, title, status, cta, state, tone, onClick }: { icon: string; title: string; status: ReactNode; cta?: ReactNode; state: 'done' | 'todo' | 'live' | 'later'; tone?: 'amber'; onClick?: () => void }) {
+  return (
+    <button type="button" className="step" data-state={state} onClick={onClick}>
+      <span className="step-icon">{state === 'done' ? <CheckIcon size={15} strokeWidth={2.5} /> : <Icon name={icon} size={15} />}</span>
+      <span className="step-title">{title}</span>
+      <span className={`step-status ${tone ?? ''}`}>{status}</span>
+      {cta && <span className="step-cta">{cta} <Icon name="ArrowRight" size={13} /></span>}
+    </button>
+  );
+}
+/** A section that starts collapsed (Paused projects, the habit library): title, count, chevron. */
+export function Disclosure({ title, count, defaultOpen = false, children }: { title: string; count?: number; defaultOpen?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <section className="section">
+      <button type="button" className="disclosure" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name={open ? 'ChevronDown' : 'ChevronRight'} size={14} /> {title} {count != null && <span className="muted num">{count}</span>}
+      </button>
+      {open && children}
     </section>
   );
 }
@@ -105,11 +178,9 @@ export const Kbd = ({ children }: { children: ReactNode }) => <span className="k
 export function Banner({ tone, icon, children, why, action, onDismiss }: { tone?: 'amber' | 'green' | 'red' | 'dusk'; icon: string; children: ReactNode; why?: ReactNode; action?: ReactNode; onDismiss?: () => void }) {
   return (
     <div className={`banner ${tone ?? ''}`} role={tone === 'red' ? 'alert' : 'status'}>
-      <span className="icon"><Icon name={icon} size={16} /></span>
-      <div className="body">
-        {children}
-        {why && <div className="why">{why}</div>}
-      </div>
+      <span className="icon"><Icon name={icon} size={18} /></span>
+      <div className="body">{children}</div>
+      {why && <InfoTip>{why}</InfoTip>}
       {action}
       {onDismiss && <button className="btn icon" aria-label="Dismiss for today" title="Dismiss for today" onClick={onDismiss}><X size={14} /></button>}
     </div>
@@ -158,7 +229,9 @@ export function Spinner() {
   return <span className="spinner" aria-label="Loading" />;
 }
 
-/** Why-line with source, used under every core rule. */
+/** Why-line with source. Inline, the claim stays visible and the citation sits behind an ⓘ; inside a tip, both show. */
 export function Why({ children, source }: { children: ReactNode; source?: string }) {
-  return <span className="why-line">{children}{source && <span className="faint"> ({source})</span>}</span>;
+  const inTip = useContext(InTip);
+  if (inTip) return <span className="why-line">{children}{source && <span className="source">{source}</span>}</span>;
+  return <span className="why-line">{children}{source && <InfoTip label="Source">{source}</InfoTip>}</span>;
 }

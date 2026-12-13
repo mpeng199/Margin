@@ -35,11 +35,11 @@ function datesBetween(from: string, to: string) {
 /** No table under an empty chart. */
 const tbl = (columns: string[], rows: (string | number | null)[][]) => (rows.length ? { columns, rows } : undefined);
 const Cards = ({ children }: { children: ReactNode }) => <div className="ins-grid">{children}</div>;
-const None = ({ children }: { children: ReactNode }) => <p className="ins-empty">{children}</p>;
+const None = ({ children }: { children?: ReactNode }) => <p className="ins-empty">{children}</p>;
 
 /** One section: the charts when the data is there, otherwise the honest reason it isn't. */
 function Block({ k, s, title, why, children }: { k: SectionKey; s: InsightsSummary; title: string; why?: string; children: ReactNode }) {
-  const reason = s.missing[k] ? `This needs the ${s.missing[k]} module. Turn it on in Settings → Modules.`
+  const reason = s.missing[k] ? `This needs ${s.missing[k]}. Turn it on in Settings → Features.`
     : s.failed.includes(k) ? 'This section couldn’t load. Try again in a moment.' : null;
   return (
     <Section title={title} why={why}>
@@ -134,7 +134,7 @@ function Stops({ s }: { s: InsightsSummary }) {
         <ChartCard title="Stop adherence" summary={d.summary} legend={[{ name: 'Stop held', color: C1 }, { name: 'Stop broken', color: C2 }, { name: 'Nothing logged', color: CGRAY }]}
           note="A night with nothing logged is a gap in the data, not a miss."
           table={tbl(['Week', 'Held', 'Broken', 'Nothing logged'], d.weeks.map((w) => [weekOf(w.weekStart), w.held, w.broken, w.unlogged]))}>
-          {d.nights === 0 ? <None>Finish a shutdown for a few evenings and this fills in.</None> : (
+          {d.held + d.broken === 0 ? <None>Finish a shutdown for a few evenings and this fills in.</None> : (
             <ColumnChart ariaLabel="Nights per week the stop held, was broken, or had nothing logged" yFormat={String} valueFormat={(n) => count(n, 'night')}
               series={[{ name: 'Stop held', color: C1 }, { name: 'Stop broken', color: C2 }, { name: 'Nothing logged', color: CGRAY }]}
               data={d.weeks.map((w) => ({ key: w.weekStart, label: shortDay(w.weekStart), title: weekOf(w.weekStart), values: [w.held, w.broken, w.unlogged] }))} />
@@ -152,7 +152,7 @@ function Carry({ s }: { s: InsightsSummary }) {
       {d && (
         <ChartCard title="Tasks carried to another day" summary={d.summary} legend={[{ name: 'Carry-overs', color: C1 }, { name: 'Tasks reaching 3 carries', color: C2 }]}
           table={tbl(['Week', 'Carry-overs', 'Tasks', 'Reached 3'], d.weeks.map((w) => [weekOf(w.weekStart), w.carries, w.tasks, w.hit3]))}>
-          {d.carries === 0 ? <None>Nothing was carried over in this range.</None> : (
+          {d.carries === 0 ? <None /> /* the summary already says none were carried */ : (
             <ColumnChart ariaLabel="Carry-overs per week, and tasks reaching three carries" mode="group" yFormat={String} valueFormat={(n) => String(n)}
               series={[{ name: 'Carry-overs', color: C1 }, { name: 'Tasks reaching 3 carries', color: C2 }]}
               data={d.weeks.map((w) => ({ key: w.weekStart, label: shortDay(w.weekStart), title: weekOf(w.weekStart), values: [w.carries, w.hit3] }))} />

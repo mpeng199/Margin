@@ -54,8 +54,8 @@ const compileSoon = (_p: unknown, ctx: Ctx) => { const svc = b(ctx); svc.compile
 
 export default defineModule({
   id: 'brain',
-  name: 'Second brain',
-  description: 'Notes with [[links]], #tags and backlinks, kept in a few areas, plus notes Margin compiles about your routine, projects, people, habits and days. Claude can search it and suggest notes for your review.',
+  name: 'Notes',
+  description: 'Linked notes, plus notes Margin writes about your days.',
   defaultEnabled: true,
   settings,
   migrations: [
@@ -79,7 +79,7 @@ export default defineModule({
     { id: 'compile', every: 15, run: (ctx) => { compile(ctx, b(ctx)); } },
     { id: 'purge', at: () => ['03:40'], run: (ctx) => { b(ctx).purge(); } },
   ],
-  nav: [{ id: 'brain', label: 'Brain', icon: 'Brain', path: '/brain', section: 'main', order: 25, shortcut: 'Mod+9' }],
+  nav: [{ id: 'brain', label: 'Notes', icon: 'NotebookPen', path: '/brain', section: 'main', order: 25, shortcut: 'Mod+4' }],
   widgets: [{ id: 'today', slot: 'today.side', order: 25 }],
 
   init(ctx) {

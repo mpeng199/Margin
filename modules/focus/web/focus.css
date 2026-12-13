@@ -13,7 +13,4 @@
 .focus-break-line { color: var(--ink-2); max-width: 380px; margin: 0 auto; line-height: 1.5; }
 .focus-start { display: grid; gap: var(--s3); }
 .focus-start .btn { justify-self: start; }
-.focus-widget-clock { font: 300 var(--t-large) / 1 var(--font-display); font-variant-numeric: tabular-nums; }
-.focus-widget-picker { display: flex; align-items: center; gap: var(--s2); width: 100%; }
-.focus-widget-picker .select { flex: 1; min-width: 0; }
 .focus-total { font-variant-numeric: tabular-nums; }

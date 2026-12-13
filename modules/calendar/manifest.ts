@@ -20,7 +20,7 @@ export interface RangeDay {
   /** Elapsed minutes in the local day: 1500 on Nov 1, 2026 (clocks go back), 1380 in spring. */
   lengthMin: number;
   items: CalItem[];
-  capacity: Pick<Capacity, 'freeMin' | 'loadMin' | 'status' | 'overByMin'>;
+  capacity: Pick<Capacity, 'freeMin' | 'loadMin' | 'status' | 'overByMin' | 'offDay'>;
   anchors: { wake: string; lightsOut: string; hardStop: string; effectiveStop: string };
 }
 export interface RangeResult {
@@ -65,7 +65,7 @@ export function buildRange(ctx: Ctx, start: ISODate, n: number): RangeResult {
         const p = project(t.projectId);
         return { ...t, htmlLink: links.get(t.id) ?? null, projectName: p?.name ?? null, projectColor: p?.color ?? null };
       }),
-      capacity: { freeMin: cap.freeMin, loadMin: cap.loadMin, status: cap.status, overByMin: cap.overByMin },
+      capacity: { freeMin: cap.freeMin, loadMin: cap.loadMin, status: cap.status, overByMin: cap.overByMin, offDay: cap.offDay },
       anchors: { wake: a.wake.toISO()!, lightsOut: a.lightsOut.toISO()!, hardStop: a.hardStop.toISO()!, effectiveStop: a.effectiveStop.toISO()! },
     });
   }
@@ -75,7 +75,7 @@ export function buildRange(ctx: Ctx, start: ISODate, n: number): RangeResult {
 export default defineModule({
   id: 'calendar',
   name: 'Calendar',
-  description: 'Main week and month calendar with load versus capacity per day. Read-only.',
+  description: 'Week and month views with free time per day.',
   routes(r, ctx) {
     r.get('/range', (c) => {
       const weekStart = ctx.settings.get<{ weekStart: number }>('day').weekStart;

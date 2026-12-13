@@ -2,7 +2,7 @@ import './checkin.css';
 import { useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { defineWebModule } from '@web/lib/module';
 import { useApi, useAction } from '@web/lib/query';
-import { Section, Group, Button, IconButton, Input, Select, Segmented, Field, Why } from '@web/ui';
+import { Section, Group, Button, IconButton, Input, Select, Segmented, Field, Why, Step, Sheet } from '@web/ui';
 import { addDays } from '../../../src/core/time';
 import { weekendDrift, TARGET_MIN, TARGET_MAX, SLEEP_RULES } from '../sleep';
 import type { CheckinEntry, Metric, MetricType } from '../manifest';
@@ -86,9 +86,7 @@ function Form({ s, onDone }: { s: CheckinState; onDone: () => void }) {
   };
 
   return (
-    <Section title="Morning check-in">
       <form onSubmit={(ev: FormEvent) => { ev.preventDefault(); submit(); }} onKeyDown={onKeyDown}>
-        <Group pad>
           <div className="checkin-times">
             <Field label="Bedtime"><Input type="time" required value={bed} onChange={(ev) => setBed(ev.target.value)} /></Field>
             <Field label="Woke up"><Input type="time" required value={wake} onChange={(ev) => setWake(ev.target.value)} /></Field>
@@ -132,9 +130,7 @@ function Form({ s, onDone }: { s: CheckinState; onDone: () => void }) {
             {energy == null && <span className="faint tiny" style={{ alignSelf: 'center', marginRight: 'var(--s3)' }}>Pick an energy level to save.</span>}
             <Button type="submit" variant="primary" disabled={energy == null || save.isPending}>Save Check-in</Button>
           </div>
-        </Group>
       </form>
-    </Section>
   );
 }
 
@@ -143,10 +139,27 @@ function CheckinWidget() {
   const [editing, setEditing] = useState(false);
   const s = q.data;
   if (!s) return null;
-  return s.submitted && !editing ? <Done s={s} onEdit={() => setEditing(true)} /> : <Form s={s} onDone={() => setEditing(false)} />;
+  return s.submitted && !editing ? <Done s={s} onEdit={() => setEditing(true)} /> : <Section title="Morning check-in"><Group pad><Form s={s} onDone={() => setEditing(false)} /></Group></Section>;
+}
+
+/** Today's first step: a tile that opens the check-in as a sheet. */
+function CheckinStep() {
+  const q = useApi<CheckinState>('/api/checkin/today');
+  const [open, setOpen] = useState(false);
+  const s = q.data;
+  if (!s) return null;
+  return (
+    <>
+      <Step icon="Sun" title="Check In" state={s.submitted ? 'done' : 'todo'} status={s.summary ?? 'How did you sleep?'} cta="Start" onClick={() => setOpen(true)} />
+      <Sheet open={open} onClose={() => setOpen(false)} title="Morning check-in">
+        {s.submitted && <Notes s={s} />}
+        <Form s={s} onDone={() => setOpen(false)} />
+      </Sheet>
+    </>
+  );
 }
 
 export default defineWebModule({
   id: 'checkin',
-  widgets: { checkin: CheckinWidget },
+  widgets: { checkin: CheckinWidget, step: CheckinStep },
 });

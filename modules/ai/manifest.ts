@@ -24,7 +24,7 @@ const keyOk = (k: string) => /^sk-ant-[A-Za-z0-9_-]{20,}$/.test(k);
 export default defineModule({
   id: 'ai',
   name: 'Claude',
-  description: 'Optional. Plan your day, turn a brain dump into next actions, write the weekly summary, and ask about your own data. Everything it suggests waits for your review.',
+  description: 'Drafts plans and answers questions. You review every change.',
   defaultEnabled: true,
   settings,
   migrations: [
@@ -37,7 +37,7 @@ export default defineModule({
   ],
   service: createAiService,
   emits: ['ai.key_changed'],
-  nav: [{ id: 'ask', label: 'Ask', icon: 'Sparkles', path: '/ask', section: 'main', order: 60, shortcut: 'Mod+8', work: true }],
+  nav: [{ id: 'ask', label: 'Ask Claude', icon: 'Sparkles', path: '/ask', section: 'more', order: 60, shortcut: 'Mod+9', work: true }],
   routes(r, ctx) {
     const ai = () => ctx.service<AiService>('ai');
 

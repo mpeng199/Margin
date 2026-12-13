@@ -3,7 +3,7 @@ import { defineWebModule } from '@web/lib/module';
 import { Page } from '@web/app/Page';
 import { useApi, useAction } from '@web/lib/query';
 import { fmtDay } from '@web/lib/format';
-import { Section, Group, Item, Button, IconButton, Check, Input, Select, TextArea, Field, Segmented, Sheet, Tag, Empty, Why, Banner, Icon } from '@web/ui';
+import { Section, Group, Item, Button, IconButton, Check, Input, Select, TextArea, Field, Segmented, Sheet, Tag, Empty, Why, Icon, InfoTip, Disclosure } from '@web/ui';
 import type { HabitView } from '../manifest';
 import './habits.css';
 
@@ -89,14 +89,14 @@ function TodayWidget() {
   if (!d || !d.due.length) return null;
   const left = d.due.filter((h) => !h.done).length;
   return (
-    <Section title="Habits" why="Consistency counts, not streaks; a miss is data (Lally 2010)." end={<span className="small muted">{left ? `${left} to go` : 'All logged'}</span>}>
+    <Section title="Habits" why="Consistency counts, not streaks; a miss is data (Lally 2010)." meta={left ? `${left} to go` : 'All logged'}>
       <Group>
         {d.due.map((h) => (
-          <Item key={h.id}>
+          <Item key={h.id} title={h.cue || h.why || undefined}>
             <LogControl h={h} date={d.date} />
             <div className="title">
               <div>{h.name}</div>
-              <div className="sub">{h.autoLogged ? 'Logged automatically' : h.cue || h.why}</div>
+              {h.autoLogged && <div className="sub">Logged automatically</div>}
               {d.nudges.includes(h.id) && !h.done && <NeverTwice />}
             </div>
           </Item>
@@ -210,10 +210,10 @@ function HabitsPage() {
   const { slots } = o;
   const library = o.library.filter((l) => !l.added);
   return (
-    <Page title="Habits" width="narrow" actions={<Button variant="primary" icon="Plus" disabled={!slots.canAdd} title={slots.reason} onClick={() => setSheet({ editing: null })}>New Habit</Button>}>
-      {!slots.canAdd && slots.reason && <Banner tone="dusk" icon="Info">{slots.used > slots.max ? `The Phase 1 set is three habits, one more than the usual limit of ${slots.max}. New habits unlock when these hold 80% or better for two weeks.` : slots.reason}</Banner>}
-      <Section title="In formation" why="Two at a time, so effort isn’t spread thin; consistency over streaks (Lally 2010)."
-        end={<span className="small muted num">{slots.used > slots.max ? `${slots.used} in formation (Phase 1 set)` : `${slots.used} of ${slots.max} in formation`}</span>}>
+    <Page title="Habits" width="narrow" subtitle={!slots.canAdd && slots.reason ? (slots.used > slots.max ? 'New habits unlock when these hold 80% for two weeks.' : slots.reason) : undefined}
+      actions={<Button variant="primary" icon="Plus" disabled={!slots.canAdd} title={slots.reason} onClick={() => setSheet({ editing: null })}>New Habit</Button>}>
+      <Section title="In formation" meta={slots.used > slots.max ? `${slots.used}, the Phase 1 set` : `${slots.used} of ${slots.max}`}
+        why={<>Two at a time, so effort isn’t spread thin. Habits took a median of {o.research.median} days to form, with a range of {o.research.min} to {o.research.max}; missing one day did not materially change that, so a miss is just data.<span className="source">{o.research.source}</span></>}>
         <Group>
           {o.formation.length ? o.formation.map((h) => <ActiveRow key={h.id} h={h} date={o.date} onEdit={() => setSheet({ editing: h })} />) : (
             <Empty action={<Button onClick={() => phaseOne.mutate({} as any)}>Start With the Phase 1 Three</Button>}>
@@ -221,25 +221,23 @@ function HabitsPage() {
             </Empty>
           )}
         </Group>
-        <p className="small muted" style={{ marginTop: 10 }}>
-          Habits took a median of {o.research.median} days to form, with a range of {o.research.min} to {o.research.max} ({o.research.source}). Missing one day did not materially change that, so a miss is just data.
-        </p>
       </Section>
 
-      <Section title="Library" why="Off until you choose one. Each comes with a cue and a reason.">
-        <Group>
-          {library.length ? library.map((l) => (
-            <Item key={l.key}>
-              <div className="title">
-                <div className="row"><span>{l.name}</span>{l.phaseOne && <Tag>Phase 1</Tag>}{l.auto && <Tag>Logs itself</Tag>}</div>
-                <div className="sub">{l.cue}</div>
-                <div className="sub faint">{l.why}</div>
-              </div>
-              <Button disabled={!slots.canAdd || add.isPending} title={slots.canAdd ? undefined : slots.reason} onClick={() => add.mutate({ key: l.key })}>Add</Button>
-            </Item>
-          )) : <Empty>Everything in the library is already added.</Empty>}
-        </Group>
-      </Section>
+      {library.length > 0 && (
+        <Disclosure title="Library" count={library.length} defaultOpen={slots.canAdd}>
+          <Group>
+            {library.map((l) => (
+              <Item key={l.key}>
+                <div className="title">
+                  <div className="row"><span>{l.name}</span>{l.auto && <Tag>Logs itself</Tag>}<InfoTip label={`Why ${l.name}`}>{l.why}</InfoTip></div>
+                  <div className="sub">{l.cue}</div>
+                </div>
+                <Button disabled={!slots.canAdd || add.isPending} title={slots.canAdd ? undefined : slots.reason} onClick={() => add.mutate({ key: l.key })}>Add</Button>
+              </Item>
+            ))}
+          </Group>
+        </Disclosure>
+      )}
 
       {o.automatic.length > 0 && (
         <Section title="Graduated" why="Held the bar for two weeks, so they no longer need a daily tap.">

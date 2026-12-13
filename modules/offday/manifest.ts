@@ -142,13 +142,13 @@ const conditions: RuleCondition[] = [{
 export default defineModule({
   id: 'offday',
   name: 'Day off',
-  description: 'One full day a week without work: a leisure list, a day-before warning, and no work views.',
+  description: 'One full day a week with no work views.',
   requires: ['day'],
   migrations: [
     `CREATE TABLE offday_leisure (id TEXT PRIMARY KEY, title TEXT NOT NULL, test INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL);`,
   ],
   service: createOffdayService,
-  nav: [{ id: 'offday', label: 'Day off', icon: 'Sun', path: '/offday', section: 'secondary', order: 15 }],
+  nav: [{ id: 'offday', label: 'Day Off', icon: 'Sunrise', path: '/offday', section: 'more', order: 75 }],
   widgets: [
     { id: 'leisure', slot: 'evening', order: 20 },
     { id: 'offday-warning', slot: 'today.side', order: 30 },

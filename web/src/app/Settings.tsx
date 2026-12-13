@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link } from 'wouter';
 import { Page } from './Page';
-import { Section, Group, Item, Toggle, Input, Select, TextArea, Button, Tag } from '../ui';
+import { Section, Group, Item, Toggle, Input, Select, TextArea, Button, Disclosure } from '../ui';
 import { useModules, type ModuleInfo } from '../lib/hooks';
 import { useApi, queryClient } from '../lib/query';
 import { api } from '../lib/api';
@@ -9,6 +9,15 @@ import { toast } from '../ui/toast';
 import { webModule } from '../lib/webModule';
 
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+/** Settings sections, by what a person is adjusting. Modules not named here land in "More". */
+const GROUPS: [string, string[]][] = [
+  ['Your day', ['day', 'checkin', 'plan', 'focus', 'shutdown', 'offday', 'review', 'phases', 'rituals', 'rules']],
+  ['Progress', ['habits', 'training', 'insights']],
+  ['Projects and notes', ['projects', 'brain', 'delegation', 'capture']],
+  ['Accounts', ['google', 'todoist', 'ai']],
+  ['App', ['app', 'update', 'backup', 'gethelp']],
+];
+const groupOf = (id: string) => GROUPS.find(([, ids]) => ids.includes(id))?.[0] ?? 'More';
 
 export function SettingsPage({ module }: { module?: string }) {
   const modules = useModules();
@@ -18,10 +27,16 @@ export function SettingsPage({ module }: { module?: string }) {
     <Page title="Settings" width="wide">
       <div className="settings-grid">
         <nav className="settings-nav" aria-label="Settings sections">
-          <Link href="/settings" className="side-item" aria-current={!module ? 'page' : undefined}>Modules</Link>
-          {list.filter((m) => m.enabled && (m.hasSettings || webModule(m.id)?.settingsPanel)).map((m) => (
-            <Link key={m.id} href={`/settings/${m.id}`} className="side-item" aria-current={module === m.id ? 'page' : undefined}>{m.name}</Link>
-          ))}
+          <Link href="/settings" className="side-item" aria-current={!module ? 'page' : undefined}>Features</Link>
+          {[...GROUPS.map(([g]) => g), 'More'].map((g) => {
+            const items = list.filter((m) => m.enabled && groupOf(m.id) === g && (m.hasSettings || webModule(m.id)?.settingsPanel));
+            return items.length > 0 && (
+              <Fragment key={g}>
+                <div className="side-section">{g}</div>
+                {items.map((m) => <Link key={m.id} href={`/settings/${m.id}`} className="side-item" aria-current={module === m.id ? 'page' : undefined}>{m.name}</Link>)}
+              </Fragment>
+            );
+          })}
         </nav>
         <div>{!module ? <ModulesList list={list} /> : current ? <ModuleSettings m={current} /> : <p className="muted">Unknown module.</p>}</div>
       </div>
@@ -35,20 +50,24 @@ function ModulesList({ list }: { list: ModuleInfo[] }) {
     void queryClient.invalidateQueries();
     toast(`${m.name} ${on ? 'on' : 'off'}`);
   };
+  const row = (m: ModuleInfo) => (
+    <Item key={m.id}>
+      <div className="title">
+        <div>{m.name}</div>
+        <div className="sub">{m.description}</div>
+      </div>
+      {!m.core && <Toggle checked={m.enabled} label={`${m.name} enabled`} onChange={(v) => void toggle(m, v)} />}
+    </Item>
+  );
   return (
-    <Section title="Modules" why="Every feature is a module. Turning one off hides it everywhere and keeps its data.">
-      <Group>
-        {list.map((m) => (
-          <Item key={m.id}>
-            <div className="title">
-              <div className="row">{m.name}{m.core && <Tag>Core</Tag>}</div>
-              <div className="sub">{m.description}</div>
-            </div>
-            <Toggle checked={m.enabled} disabled={m.core} label={`${m.name} enabled`} onChange={(v) => void toggle(m, v)} />
-          </Item>
-        ))}
-      </Group>
-    </Section>
+    <>
+      <Section title="Features" why="Turning a feature off hides it everywhere and keeps its data.">
+        <Group>{list.filter((m) => !m.core).map(row)}</Group>
+      </Section>
+      <Disclosure title="Always on" count={list.filter((m) => m.core).length}>
+        <Group>{list.filter((m) => m.core).map(row)}</Group>
+      </Disclosure>
+    </>
   );
 }
 

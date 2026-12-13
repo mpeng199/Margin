@@ -13,6 +13,7 @@ import { ChangeSetsPage, ChangeSetPage } from './ChangeSets';
 import { SettingsPage } from './Settings';
 import { WidgetSlot } from './WidgetSlot';
 import { CapturePanel } from './CapturePanel';
+import { useNav, sidebarItems, isAt } from './nav';
 
 export function Shell() {
   const modules = useModules();
@@ -49,13 +50,12 @@ export function Shell() {
   }, [navigate]);
 
   const enabled = (modules.data ?? []).filter((m) => m.enabled);
-  const nav = enabled.flatMap((m) => m.nav).sort((a, b) => a.order - b.order);
-  const navMain = nav.filter((n) => n.section === 'main');
+  const nav = useNav();
+  const navMain = nav.filter((n) => n.shortcut);
   const navSecondary = nav.filter((n) => n.section === 'secondary');
   const workPaths = useMemo(() => new Set(nav.filter((n) => n.work).map((n) => n.path)), [nav]);
   const enabledIds = new Set(enabled.map((m) => m.id));
   const routes = webModules.filter((w) => enabledIds.has(w.id)).flatMap((w) => w.routes ?? []);
-  const sidebars = webModules.filter((w) => enabledIds.has(w.id) && w.sidebar);
 
   if (loc === '/capture-panel') return <CapturePanel />;
   if (!modules.data || !day.data) return <div className="app no-sidebar"><div className="main" /></div>;
@@ -71,11 +71,12 @@ export function Shell() {
       {!evening && !fullscreen ? (
         <aside className="sidebar" aria-label="Sidebar">
           <nav>
-            {navMain.map((n) => <NavItem key={n.id} n={n} locked={locked && !!n.work} current={loc === n.path || (n.path !== '/' && loc.startsWith(n.path + '/'))} />)}
-            {sidebars.map((w) => { const S = w.sidebar!; return <S key={w.id} locked={locked} />; })}
-            <div style={{ flex: 1 }} />
-            {navSecondary.map((n) => <NavItem key={n.id} n={n} locked={locked && !!n.work} current={loc.startsWith(n.path)} />)}
+            {sidebarItems(nav).map((n) => <NavItem key={n.id} n={n} locked={locked && !!n.work} current={n.paths.some((p) => isAt(loc, p)) || (n.path === '/today' && TODAY_FLOWS.some((p) => isAt(loc, p)))} />)}
           </nav>
+          <div className="side-foot">
+            {navSecondary.map((n) => <NavItem key={n.id} n={n} locked={locked && !!n.work} current={isAt(loc, n.path)} />)}
+            <NavItem n={{ path: '/settings', icon: 'Settings', label: 'Settings' }} locked={false} current={isAt(loc, '/settings') || isAt(loc, '/rules')} />
+          </div>
         </aside>
       ) : <div />}
       {evening && !loc.startsWith('/help') && !loc.startsWith('/settings') && !loc.startsWith('/shutdown') ? (
@@ -99,10 +100,13 @@ export function Shell() {
   );
 }
 
-function NavItem({ n, current, locked }: { n: any; current: boolean; locked: boolean }) {
+/** Flows that start from Today keep Today selected in the sidebar. */
+const TODAY_FLOWS = ['/plan', '/focus', '/shutdown', '/review', '/offday'];
+
+function NavItem({ n, current, locked }: { n: { path: string; icon: string; label: string }; current: boolean; locked: boolean }) {
   return (
     <Link href={n.path} className={`side-item ${locked ? 'locked' : ''}`} aria-current={current ? 'page' : undefined}>
-      <Icon name={locked ? 'Moon' : n.icon} size={16} />
+      <Icon name={locked ? 'Moon' : n.icon} size={17} />
       <span>{n.label}</span>
     </Link>
   );

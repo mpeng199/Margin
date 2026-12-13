@@ -300,19 +300,19 @@ function AskPage() {
 
   const st = status.data;
   const actions = msgs.length > 0 ? <Button variant="plain" onClick={() => { setMsgs([]); setError(null); }}>New Chat</Button> : undefined;
-  if (!st) return <Page title="Ask" width="narrow"><span /></Page>;
+  if (!st) return <Page title="Ask Claude" width="narrow"><span /></Page>;
   if (!st.enabled) {
     return (
-      <Page title="Ask" width="narrow">
+      <Page title="Ask Claude" width="narrow">
         <Empty action={<Button variant="primary" onClick={() => navigate('/settings/ai')}>Open Claude Settings</Button>}>
           <p><strong>{st.provider === 'api' ? 'Claude is set to use an API key, but none is saved yet.' : 'Claude is off.'}</strong></p>
-          <p style={{ maxWidth: 460, margin: '8px auto 0' }}>Ask lets you question your tasks, schedule and capacity, and have Claude propose changes that you review. Turn it on in Settings → Claude, with your Claude plan or an API key. Margin works the same without it.</p>
+          <p style={{ maxWidth: 460, margin: '8px auto 0' }}>Ask about your tasks and schedule, and review the changes Claude suggests. Margin works the same without it.</p>
         </Empty>
       </Page>
     );
   }
   return (
-    <Page title="Ask" subtitle="Claude can read your plan and propose changes" width="narrow" actions={actions}>
+    <Page title="Ask Claude" subtitle="Changes it suggests wait for your review." width="narrow" actions={actions}>
       <div className="ai-chat">
         {msgs.length === 0 && (
           <Section title="Try asking">

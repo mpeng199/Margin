@@ -5,7 +5,7 @@ import { defineWebModule } from '@web/lib/module';
 import { Page } from '@web/app/Page';
 import { useApi, useAction } from '@web/lib/query';
 import { fmtDay, fmtDur } from '@web/lib/format';
-import { Section, Group, Item, Button, IconButton, Input, Select, TextArea, Field, Segmented, Sheet, Tag, Empty, Banner, Toggle, Why } from '@web/ui';
+import { Section, Group, Item, Button, IconButton, Input, Select, TextArea, Field, Segmented, Sheet, Tag, Empty, Banner, Toggle, Why, Icon } from '@web/ui';
 import type { Lift, Sign, TrainingSession } from '../manifest';
 import './training.css';
 
@@ -161,9 +161,12 @@ function TrainingPage() {
         </Group>
       </Section>
 
-      <Section title="Weekly check" why={`Two or more signs suggest a deload or rest (${SOURCE}).`}>
+      <Section title="Weekly check" why={`Two or more signs suggest a deload or rest (${SOURCE}).`} meta={live.size ? `${live.size} of ${SIGNS.length} showing` : undefined}>
         <Group>
-          {SIGNS.map((s) => {
+          {!live.size && (
+            <Item><Icon name="CircleCheck" size={16} style={{ color: 'var(--green)' }} /><div className="title"><div>No warning signs this week</div><div className="sub">Heart rate, lifts, soreness and dread all look normal.</div></div></Item>
+          )}
+          {live.size > 0 && SIGNS.map((s) => {
             const hit = o.warnings.signs.find((x) => x.id === s.id);
             return (
               <Item key={s.id}>

@@ -7,7 +7,7 @@ import { api } from '@web/lib/api';
 import { useApi, useAction, queryClient } from '@web/lib/query';
 import { useNow } from '@web/lib/hooks';
 import { fmtDur, fmtTime, fmtTimeShort, todayISO, ZONE } from '@web/lib/format';
-import { Section, Group, Item, Button, Select, Field, Banner, Empty, toast } from '@web/ui';
+import { Section, Group, Item, Button, Select, Field, Banner, Empty, Step, toast } from '@web/ui';
 import type { ActiveFocus, FocusLog, FocusProject } from '../manifest';
 import './focus.css';
 
@@ -40,14 +40,14 @@ function useControls() {
   return { pause, resume, stop };
 }
 
-/** Project (and optional task) picker with the start button. Shared by the page and the Today widget. */
-function StartControls({ state, compact }: { state: FocusState; compact?: boolean }) {
+/** Project (and optional task) picker with the start button. */
+function StartControls({ state }: { state: FocusState }) {
   const projects = useApi<FocusProject[]>('/api/focus/projects');
   const list = projects.data ?? [];
   const [picked, setPicked] = useState<string | null>(null);
   const [task, setTask] = useState('');
   const projectId = picked ?? (state.last && list.some((p) => p.id === state.last!.projectId) ? state.last.projectId : list[0]?.id ?? '');
-  const tasks = useApi<{ id: string; content: string }[]>(!compact && projectId ? `/api/focus/tasks?projectId=${encodeURIComponent(projectId)}` : null);
+  const tasks = useApi<{ id: string; content: string }[]>(projectId ? `/api/focus/tasks?projectId=${encodeURIComponent(projectId)}` : null);
   const start = useAction('post', '/api/focus/start', () => setTask(''));
   if (!list.length) return <p className="small muted">No active projects to focus on. Add or resume one in Projects.</p>;
   const continuing = !!state.last && state.last.projectId === projectId;
@@ -57,14 +57,6 @@ function StartControls({ state, compact }: { state: FocusState; compact?: boolea
       {list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
     </Select>
   );
-  if (compact) {
-    return (
-      <div className="focus-widget-picker">
-        {picker}
-        <Button variant="primary" icon="Play" disabled={start.isPending} onClick={go}>{continuing ? 'Continue' : 'Start'}</Button>
-      </div>
-    );
-  }
   return (
     <div className="focus-start">
       <Field label="Project">{picker}</Field>
@@ -172,38 +164,21 @@ function FocusPage() {
   );
 }
 
-function RunningRow({ s }: { s: Running }) {
-  const left = useRemaining(s);
-  const [, navigate] = useLocation();
-  const { pause, resume, stop } = useControls();
-  return (
-    <>
-      <div className="row">
-        <div className="grow">
-          <div className="focus-widget-clock num" role="timer" aria-label="Time left">{clock(left)}</div>
-          <div className="small muted">{s.phase === 'break' ? 'Break. Away from screens.' : s.paused ? `Paused · ${s.projectName}` : s.projectName}</div>
-        </div>
-        {s.phase === 'work' && (s.paused
-          ? <Button icon="Play" onClick={() => resume.mutate({} as any)}>Resume</Button>
-          : <Button icon="Pause" onClick={() => pause.mutate({} as any)}>Pause</Button>)}
-        <Button onClick={() => stop.mutate({} as any)}>{s.phase === 'break' ? 'Skip Break' : 'Stop'}</Button>
-        <Button variant="plain" onClick={() => navigate('/focus')}>Open</Button>
-      </div>
-      <StopWarning s={s} />
-    </>
-  );
-}
-
-/** Today widget: the running timer, or a project picker with Start / Continue. */
-function TimerWidget() {
+/** Today's third step: the running block's clock, or today's total and a way in. */
+function FocusStep() {
   const state = useFocus();
+  const logs = useApi<LogWithName[]>(`/api/focus/logs?from=${todayISO()}`);
+  const [, navigate] = useLocation();
   if (!state.data) return null;
   const s = state.data.session;
-  return (
-    <Section title="Focus" why={WHY}>
-      <Group pad>{s ? <RunningRow s={s} /> : <StartControls state={state.data} compact />}</Group>
-    </Section>
-  );
+  if (s) return <LiveStep s={s} onOpen={() => navigate('/focus')} />;
+  const min = (logs.data ?? []).reduce((n, l) => n + l.minutes, 0);
+  return <Step icon="Timer" title="Focus" state="todo" status={min ? `${fmtDur(min)} so far today` : `${state.data.workMin}-minute blocks`} cta={min ? 'Start Another' : 'Start a Block'} onClick={() => navigate('/focus')} />;
+}
+
+function LiveStep({ s, onOpen }: { s: Running; onOpen: () => void }) {
+  const left = useRemaining(s);
+  return <Step icon="Timer" title={s.phase === 'break' ? 'Break' : 'Focus'} state="live" status={<><span className="num">{clock(left)}</span> left · {s.phase === 'break' ? 'away from screens' : s.paused ? 'paused' : s.projectName}</>} cta="Open Timer" onClick={onOpen} />;
 }
 
 async function act(path: string, body?: unknown, done?: string) {
@@ -214,7 +189,7 @@ async function act(path: string, body?: unknown, done?: string) {
 export default defineWebModule({
   id: 'focus',
   routes: [{ path: '/focus', component: FocusPage, work: true }],
-  widgets: { timer: TimerWidget },
+  widgets: { step: FocusStep },
   commands: [
     {
       id: 'focus.start', label: 'Start Focus Block', group: 'Focus',

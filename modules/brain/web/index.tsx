@@ -61,9 +61,9 @@ function BrainPage({ params }: { params?: { id?: string } }) {
   }, [search.get('tag'), search.get('open')]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <Page title="Brain" width="full" actions={<>
-      <Button icon="CalendarDays" onClick={() => void openToday(navigate)} title="Open today’s journal note">Today</Button>
-      <Button icon="SquarePen" onClick={() => void newNote(navigate, f.area)}>New Note</Button>
+    <Page title="Notes" width="full" actions={<>
+      <Button icon="CalendarDays" onClick={() => void openToday(navigate)}>Today’s Note</Button>
+      <Button icon="SquarePen" variant="primary" onClick={() => void newNote(navigate, f.area)}>New Note</Button>
     </>}>
       <div className="brain">
         <NoteList selected={id} onImport={() => setImporting(true)} />
@@ -527,9 +527,9 @@ export default defineWebModule({
   routes: [{ path: '/brain', component: BrainPage }, { path: '/brain/:id', component: BrainPage }],
   widgets: { today: TodayNotes },
   commands: [
-    { id: 'brain.new', label: 'New Note', group: 'Brain', run: ({ navigate }) => newNote(navigate) },
-    { id: 'brain.today', label: 'Today’s Note', group: 'Brain', run: ({ navigate }) => openToday(navigate) },
-    { id: 'brain.inbox', label: 'Notes Inbox', group: 'Brain', run: () => { setFilter({ area: 'Inbox', tag: null, q: '', trash: false }); return '/brain'; } },
-    { id: 'brain.deleted', label: 'Recently Deleted Notes', group: 'Brain', run: () => { setFilter({ trash: true, area: null, tag: null }); return '/brain'; } },
+    { id: 'brain.new', label: 'New Note', group: 'Notes', run: ({ navigate }) => newNote(navigate) },
+    { id: 'brain.today', label: 'Today’s Note', group: 'Notes', run: ({ navigate }) => openToday(navigate) },
+    { id: 'brain.inbox', label: 'Notes Inbox', group: 'Notes', run: () => { setFilter({ area: 'Inbox', tag: null, q: '', trash: false }); return '/brain'; } },
+    { id: 'brain.deleted', label: 'Recently Deleted Notes', group: 'Notes', run: () => { setFilter({ trash: true, area: null, tag: null }); return '/brain'; } },
   ],
 });

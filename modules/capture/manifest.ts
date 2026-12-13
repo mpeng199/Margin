@@ -172,7 +172,7 @@ const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export default defineModule({
   id: 'capture',
   name: 'Quick capture',
-  description: 'Capture anywhere into the Todoist inbox. After hours, items wait for the morning instead of becoming work.',
+  description: 'Capture from anywhere. After hours, it waits for morning.',
   requires: ['day', 'todoist'],
   settings,
   migrations: [

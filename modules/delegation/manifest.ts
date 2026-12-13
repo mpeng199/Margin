@@ -226,7 +226,7 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export default defineModule({
   id: 'delegation',
   name: 'Delegation',
-  description: 'Owners, decision rights, check-ins and a waiting-on list for each project, plus scripts for saying no.',
+  description: 'Owners, a waiting-on list, and scripts for saying no.',
   settings,
   migrations: [
     `CREATE TABLE deleg_functions (id TEXT PRIMARY KEY, project_id TEXT NOT NULL, name TEXT NOT NULL, owner TEXT, decision_rights TEXT NOT NULL DEFAULT '', due_date TEXT,
@@ -240,7 +240,7 @@ export default defineModule({
      CREATE TABLE deleg_scripts (id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, ord INTEGER NOT NULL DEFAULT 0, builtin INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL);`,
   ],
   service: createDelegationService,
-  nav: [{ id: 'scripts', label: 'Say-No Scripts', icon: 'MessageSquareText', path: '/scripts', section: 'secondary', order: 30 }],
+  nav: [{ id: 'scripts', label: 'Say-No Scripts', icon: 'MessageSquareText', path: '/scripts', section: 'more', order: 80 }],
   emits: ['delegation.function_changed', 'delegation.waiting_changed', 'delegation.checkin_logged', 'delegation.scripts_changed'],
   init(ctx) {
     // Seed the script library once; a script you delete stays deleted.

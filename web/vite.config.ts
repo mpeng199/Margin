@@ -18,7 +18,8 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     fs: { allow: [root] },
-    proxy: { '/api': { target: 'http://127.0.0.1:7317', changeOrigin: true } },
+    // MARGIN_API points the dev UI at another daemon (the :7318 dev daemon in .claude/launch.json).
+    proxy: { '/api': { target: process.env.MARGIN_API ?? 'http://127.0.0.1:7317', changeOrigin: true } },
   },
   build: { outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 1500 },
 });

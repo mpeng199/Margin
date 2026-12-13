@@ -22,8 +22,6 @@ export interface WebModule {
   settingsPanel?: ComponentType<any>;
   /** Settings keys the custom panel edits, hidden from the generated form. */
   settingsHide?: string[];
-  /** Extra sidebar section (e.g. project tabs). */
-  sidebar?: ComponentType<{ locked: boolean }>;
 }
 export const defineWebModule = (m: WebModule) => m;
 

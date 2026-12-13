@@ -46,7 +46,7 @@ function respond(c: Context, out: ChangeSet) {
 export default defineModule({
   id: 'projects',
   name: 'Projects',
-  description: 'Every project is a tab with its own tasks, timeline, calendar and notes, and a status that decides how much of your week it gets.',
+  description: 'Each project’s tasks, timeline and weekly budget.',
   settings,
   migrations: [
     `CREATE TABLE projects (

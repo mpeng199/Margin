@@ -19,12 +19,6 @@ export function fmtDur(min: number) {
   const h = Math.floor(m / 60), r = m % 60;
   return r ? `${s}${h}h ${r}m` : `${s}${h}h`;
 }
-/** "2:14" style countdown (h:mm), or "14 min" under an hour. */
-export function fmtCountdown(min: number) {
-  const m = Math.max(0, Math.round(min));
-  if (m < 60) return `${m} min`;
-  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
-}
 export function relDay(isoDate: string) {
   const d = DateTime.fromISO(isoDate, { zone: ZONE }).startOf('day');
   const t = nowDt().startOf('day');

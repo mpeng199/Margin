@@ -17,8 +17,7 @@ export function ChangeSetsPage() {
   const all = useApi<ChangeSet[]>('/api/changesets');
   const history = (all.data ?? []).filter((s) => s.status !== 'pending').slice(0, 20);
   return (
-    <Page title="Review changes" width="narrow">
-      <p className="muted" style={{ marginTop: 4 }}>Bulk edits and anything Claude suggests wait here. Nothing reaches Todoist or Google Calendar until you apply it.</p>
+    <Page title="Review changes" subtitle="Nothing reaches Todoist or Google Calendar until you apply it." width="narrow">
       <Section title="Waiting for you">
         <Group>
           {pending.data?.length ? pending.data.map((s) => <SetRow key={s.id} s={s} />) : <Empty>Nothing to review.</Empty>}

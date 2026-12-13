@@ -427,7 +427,7 @@ const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export default defineModule({
   id: 'plan',
   name: 'Daily plan',
-  description: 'Three must-dos, the homework lane, one deep block, batched messages, plan acceptance, carry-over and triage.',
+  description: 'Three must-dos and a plan that fits before your stop.',
   requires: ['day', 'todoist'],
   settings,
   migrations: [
@@ -439,11 +439,10 @@ export default defineModule({
   ],
   service: createPlanService,
   widgets: [
+    { id: 'step', slot: 'today.loop', order: 10 },
+    { id: 'carry-triage', slot: 'today.main', order: 5 },
     { id: 'must-dos', slot: 'today.main', order: 10 },
     { id: 'homework', slot: 'today.main', order: 20 },
-    { id: 'carry-triage', slot: 'today.main', order: 30 },
-    { id: 'deep-block', slot: 'today.main', order: 40 },
-    { id: 'messages', slot: 'today.main', order: 70 },
   ],
   emits: ['plan.accepted', 'task.carried', 'task.triaged', 'plan.urgency_answered'],
   on: {

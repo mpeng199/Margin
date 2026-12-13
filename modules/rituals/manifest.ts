@@ -102,7 +102,7 @@ export type RitualsService = ReturnType<typeof createRitualsService>;
 export default defineModule({
   id: 'rituals',
   name: 'Rituals',
-  description: 'Edit the shutdown, weekly-review and morning checklists: rename, reorder, add, remove.',
+  description: 'Edit the shutdown, review and morning checklists.',
   migrations: [
     `CREATE TABLE rituals (id TEXT PRIMARY KEY, steps TEXT NOT NULL, updated_at TEXT NOT NULL);`,
   ],

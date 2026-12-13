@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { useLocation, useSearch } from 'wouter';
 import { Page } from '@web/app/Page';
 import { api } from '@web/lib/api';
-import { useApi } from '@web/lib/query';
-import { fmtDur, relDay, relDayLower } from '@web/lib/format';
-import { Section, Group, Item, Button, Sheet, Field, Input, Select, Segmented, Banner, Empty, Tag, Icon, toast } from '@web/ui';
+import { useApi, useAction } from '@web/lib/query';
+import { fmtDur, relDayLower } from '@web/lib/format';
+import { Section, Group, Item, Button, Sheet, Field, Input, Select, Segmented, Banner, Empty, Tag, Icon, Disclosure, toast } from '@web/ui';
 import { slugify } from '../model';
 import { ActivateSheet } from './views/Activate';
 import { Dot, ErrorLine, ICONS, Swatches, useSend, type Project, type Summary, type SummaryProject, type Template } from './shared';
@@ -99,25 +99,53 @@ function NewProjectSheet({ onClose, locked, projects }: { onClose: () => void; l
   );
 }
 
-function ProjectRow({ p, sp, restartDue, onActivate }: { p: Project; sp?: SummaryProject; restartDue?: boolean; onActivate?: () => void }) {
+function ProjectCard({ p, sp, restartDue, onActivate, onMove }: { p: Project; sp?: SummaryProject; restartDue?: boolean; onActivate?: () => void; onMove?: (dir: -1 | 1) => void }) {
   const [, navigate] = useLocation();
-  const go = () => navigate(`/projects/${p.id}`);
   const spent = sp?.spent;
   const next = sp?.nextMilestone;
+  const pct = spent && spent.budgetMin > 0 ? Math.min(100, (spent.actualMin / spent.budgetMin) * 100) : null;
   return (
-    <Item onClick={go} role="link" tabIndex={0} onKeyDown={(e: React.KeyboardEvent) => { if (e.key === 'Enter' && e.target === e.currentTarget) go(); }}>
-      <Dot color={p.color} size={12} />
-      <div className="title">
-        <div>{p.name}</div>
-        <div className="sub">
-          {p.status === 'pause' && p.restartDate ? `Restart decision ${relDayLower(p.restartDate)}` : next ? `${next.title}, ${relDayLower(next.date)}` : p.purpose || (p.status === 'maintain' ? p.maintenance?.action : '') || 'No milestone set'}
-        </div>
+    <div className="pj-card" role="link" tabIndex={0} data-pj-row={p.id} onClick={() => navigate(`/projects/${p.id}`)}
+      title={onMove ? `${p.name}. ⌥⌘← and ⌥⌘→ reorder.` : p.name}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && e.target === e.currentTarget) navigate(`/projects/${p.id}`);
+        if (onMove && e.altKey && e.metaKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) { e.preventDefault(); onMove(e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1); }
+      }}>
+      <div className="row">
+        <span className="pj-card-icon" style={{ background: `color-mix(in srgb, ${p.color} 16%, transparent)`, color: p.color }}><Icon name={p.icon || 'Folder'} size={16} /></span>
+        <span className="grow" />
+        {p.isSchool && <Tag>School</Tag>}
+        {restartDue && <Tag tone="amber">Restart date</Tag>}
       </div>
-      {p.isSchool && <Tag>School</Tag>}
-      {restartDue && <Tag tone="amber">Restart date reached</Tag>}
-      {spent && spent.budgetMin > 0 && <span className="meta num" title="This week, logged against budget">{fmtDur(spent.actualMin)} of {fmtDur(spent.budgetMin)}</span>}
-      {onActivate ? <Button onClick={(e) => { e.stopPropagation(); onActivate(); }}>Activate…</Button> : <Icon name="ChevronRight" size={14} className="faint" />}
-    </Item>
+      <div className="pj-card-name">{p.name}</div>
+      <div className="pj-card-sub">{next ? `${next.title}, ${relDayLower(next.date)}` : p.status === 'maintain' ? p.maintenance?.action || 'Kept at its minimum' : p.purpose || 'No milestone set'}</div>
+      {pct !== null && (
+        <div className="pj-card-time num" title="This week, logged against its weekly budget">
+          <div className="capbar" style={{ height: 4 }}><div style={{ width: `${pct}%`, background: p.color }} /></div>
+          <span>{fmtDur(spent!.actualMin)} of {fmtDur(spent!.budgetMin)}</span>
+        </div>
+      )}
+      {onActivate && <Button onClick={(e) => { e.stopPropagation(); onActivate(); }}>Activate…</Button>}
+    </div>
+  );
+}
+
+function Shelf({ title, list, defaultOpen }: { title: string; list: Project[]; defaultOpen?: boolean }) {
+  const [, navigate] = useLocation();
+  if (!list.length) return null;
+  return (
+    <Disclosure title={title} count={list.length} defaultOpen={defaultOpen}>
+      <Group>
+        {list.map((p) => (
+          <Item key={p.id} onClick={() => navigate(`/projects/${p.id}`)} role="link" tabIndex={0}>
+            <Dot color={p.color} size={10} />
+            <div className="title ellipsis">{p.name}</div>
+            {p.restartDate && <span className="meta">Restart decision {relDayLower(p.restartDate)}</span>}
+            <Icon name="ChevronRight" size={14} className="faint" />
+          </Item>
+        ))}
+      </Group>
+    </Disclosure>
   );
 }
 
@@ -128,6 +156,7 @@ export function ProjectsPage() {
   const search = useSearch();
   const [creating, setCreating] = useState(false);
   const [activating, setActivating] = useState<Project | null>(null);
+  const reorder = useAction<{ ids: string[] }>('post', '/api/projects/reorder');
   useEffect(() => {
     if (new URLSearchParams(search).get('new') === '1') { setCreating(true); navigate('/projects', { replace: true }); }
   }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -135,38 +164,37 @@ export function ProjectsPage() {
   const by = (st: string) => (s?.projects ?? []).filter((p) => p.status === st);
   const dropped = (archived.data ?? []).filter((p) => p.status === 'drop');
   const locked = s && !s.canAdd.allowed ? s.canAdd.reason ?? 'Adding projects is locked right now.' : undefined;
+  const live = [...by('core'), ...by('maintain')];
+  const move = (id: string, dir: -1 | 1) => {
+    const ids = live.map((p) => p.id);
+    const i = ids.indexOf(id), j = i + dir;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    reorder.mutate({ ids: [...ids, ...(s?.projects ?? []).filter((p) => !ids.includes(p.id)).map((p) => p.id)] });
+    setTimeout(() => document.querySelector<HTMLElement>(`[data-pj-row="${id}"]`)?.focus(), 120);
+  };
   const groups: { title: string; list: SummaryProject[]; why?: string }[] = [
-    { title: 'Core', list: by('core') }, { title: 'Maintain', list: by('maintain'), why: 'Each has a weekly minimum and a cap.' },
-    { title: 'Paused', list: by('pause'), why: 'Hidden from Today and planning. Tasks are kept.' },
+    { title: 'Core', list: by('core'), why: 'Core projects get real time each week. Two non-school projects at a time: cutting load beats coping (Panagioti 2017).' },
+    { title: 'Maintain', list: by('maintain'), why: 'Each has a weekly minimum and a cap.' },
   ];
+  const wip = s ? `${s.wip.count} of ${s.wip.limit} non-school projects in Core` : undefined;
   return (
-    <Page title="Projects" actions={<Button variant="primary" icon="Plus" disabled={!!locked} title={locked} onClick={() => setCreating(true)}>New Project</Button>}>
-      {locked && <div style={{ marginTop: 12 }}><Banner tone="amber" icon="Lock">{locked}</Banner></div>}
-      {s && (
-        <Section title="Work in progress" why="Two non-school projects at a time. Cutting load beats coping (Panagioti 2017).">
-          <Group pad>
-            <div className="row">
-              <div className="pj-wip" role="meter" aria-valuemin={0} aria-valuemax={s.wip.limit} aria-valuenow={s.wip.count} aria-label="Non-school projects that are Core">
-                {Array.from({ length: Math.max(s.wip.limit, s.wip.count) }, (_, i) => <span key={i} data-on={i < s.wip.count} data-over={i >= s.wip.limit} />)}
-              </div>
-              <div className="grow"><span className="num">{s.wip.count} of {s.wip.limit}</span> non-school projects are Core</div>
-              {s.wip.exceeded ? <Tag tone="amber">Over the limit</Tag> : s.wip.full ? <Tag>Full</Tag> : <Tag tone="green">Room for one more</Tag>}
-            </div>
-            {s.wip.exceeded && <p className="small muted" style={{ marginTop: 8 }}>Pause or drop one from its Overview.</p>}
-          </Group>
-        </Section>
-      )}
+    <Page title="Projects"
+      subtitle={s && <>{wip}{s.wip.exceeded ? <Tag tone="amber">Over the limit</Tag> : s.wip.full ? <Tag>Full</Tag> : <Tag tone="green">Room for one more</Tag>}</>}
+      actions={<Button variant="primary" icon="Plus" disabled={!!locked} title={locked} onClick={() => setCreating(true)}>New Project</Button>}>
+      {locked && <p className="pj-locked"><Icon name="Lock" size={14} /> {locked}</p>}
       {s && s.proposed.length > 0 && (
         <Section title="Proposed" why="Yes requires a no. Activate one by pausing or dropping something of equal size.">
-          <Group>{s.proposed.map((p) => <ProjectRow key={p.id} p={p} sp={s.projects.find((x) => x.id === p.id)} onActivate={() => setActivating(p)} />)}</Group>
+          <div className="pj-grid">{s.proposed.map((p) => <ProjectCard key={p.id} p={p} sp={s.projects.find((x) => x.id === p.id)} onActivate={() => setActivating(p)} />)}</div>
         </Section>
       )}
       {groups.map((g) => g.list.length > 0 && (
         <Section key={g.title} title={g.title} why={g.why}>
-          <Group>{g.list.map((p) => <ProjectRow key={p.id} p={p} sp={p} restartDue={s?.restartDue.includes(p.id)} />)}</Group>
+          <div className="pj-grid">{g.list.map((p) => <ProjectCard key={p.id} p={p} sp={p} restartDue={s?.restartDue.includes(p.id)} onMove={(d) => move(p.id, d)} />)}</div>
         </Section>
       ))}
-      {dropped.length > 0 && <Section title="Dropped" why="Archived with their data."><Group>{dropped.map((p) => <ProjectRow key={p.id} p={p} />)}</Group></Section>}
+      {s && <Shelf title="Paused" list={by('pause')} defaultOpen={by('pause').some((p) => s.restartDue.includes(p.id))} />}
+      <Shelf title="Dropped" list={dropped} />
       {s && !s.projects.length && !dropped.length && <Section><Group><Empty action={<Button variant="primary" onClick={() => setCreating(true)} disabled={!!locked}>New Project</Button>}>No projects yet.</Empty></Group></Section>}
       {creating && <NewProjectSheet onClose={() => setCreating(false)} locked={locked} projects={[...(s?.projects ?? []), ...(archived.data ?? [])]} />}
       <ActivateSheet project={activating} tradeoffs={s?.tradeoffs ?? []} onClose={() => setActivating(null)} />

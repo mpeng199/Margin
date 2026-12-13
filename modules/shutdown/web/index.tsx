@@ -4,9 +4,9 @@ import { defineWebModule } from '@web/lib/module';
 import { Page } from '@web/app/Page';
 import { useApi, useAction } from '@web/lib/query';
 import { api } from '@web/lib/api';
-import { useDay, useNow, useHotkey } from '@web/lib/hooks';
-import { Section, Group, Item, Button, Input, TextArea, Segmented, Check, Tag, Why, Banner, Empty, toast } from '@web/ui';
-import { dt, fmtCountdown, fmtTime, fmtTimeShort, fmtDayLong, relDay } from '@web/lib/format';
+import { useDay, useNow, useHotkey, useSettings } from '@web/lib/hooks';
+import { Section, Group, Item, Button, Input, TextArea, Segmented, Check, Tag, Why, Banner, Empty, Step, HoursMinutes, InfoTip, toast } from '@web/ui';
+import { dt, fmtTime, fmtTimeShort, fmtDayLong, relDay } from '@web/lib/format';
 import type { ShutdownState, Evaluation, LightTask, DeadlineRow, Suggestion } from '../flow';
 import type { RitualStep } from '../../rituals/defaults';
 import './shutdown.css';
@@ -120,7 +120,7 @@ function CarryRow({ t, s, c, patch }: { t: LightTask & { mustTriage: boolean }; 
       </div>
       {!t.mustTriage && (
         <Segmented<DCarry['mode']> label={`What to do with ${t.content}`} value={mode} onChange={(v) => patch({ mode: v })}
-          options={[{ value: 'none', label: 'Leave' }, { value: 'carry', label: `Carry to ${s.planLabel}` }, { value: 'triage', label: 'Triage' }]} />
+          options={[{ value: 'none', label: 'Leave As Is' }, { value: 'carry', label: `Carry to ${s.planLabel}` }, { value: 'triage', label: 'Triage' }]} />
       )}
       {mode === 'carry' && (
         <Input aria-label={`Next action for ${t.content}`} placeholder="Next action: the first physical step" value={c.nextAction} onChange={(e) => patch({ nextAction: e.target.value })} />
@@ -390,15 +390,14 @@ function Flow({ s }: { s: ShutdownState }) {
   const lede = LEDE[step.id] ?? step.why;
 
   return (
-    <Page title="Shutdown" width="narrow" actions={<Button variant="plain" kbd="Esc" onClick={leave}>Leave</Button>}>
+    <Page title="Shutdown" width="narrow" actions={<Button variant="plain" kbd="Esc" onClick={leave}>Finish Later</Button>}>
       <div className="sd-flow">
         <div className="sd-eyebrow">
           <span className="num">Step {i + 1} of {steps.length}</span>
           <span className="sd-dots" aria-hidden="true">{steps.map((x, k) => <i key={x.id} data-done={k < i} data-cur={k === i} />)}</span>
         </div>
         <h2 className="sd-title">{step.label}</h2>
-        {lede && <p className="sd-lede">{lede}</p>}
-        {step.why && <div className="sd-why"><Why source={step.source}>{step.why}</Why></div>}
+        {(lede || step.why) && <p className="sd-lede">{lede}{step.why && <InfoTip label="Why this step?"><Why source={step.source}>{step.why}</Why></InfoTip>}</p>}
         <div className="sd-body">
           {content}
           {showSummary && <CompleteStep {...p} goTo={goTo} steps={steps} />}
@@ -444,13 +443,11 @@ function Countdown() {
   if (!a) return null;
   const min = Math.ceil((dt(a.lightsOut).toMillis() - now) / 60_000);
   return (
-    <Section>
-      <Group pad>
-        <div className="sd-count num">{min > 0 ? fmtCountdown(min) : '0 min'}</div>
-        <div className="sd-count-label">{min > 0 ? `until lights-out at ${fmtTime(a.lightsOut)}` : `Lights-out was at ${fmtTime(a.lightsOut)}`}</div>
-        {min > 0 && <p className="sd-quiet">30–60 minutes of something that produces nothing.</p>}
-      </Group>
-    </Section>
+    <section className="sky" data-sky="dusk" aria-label="Until lights-out">
+      <div className="sky-count num">{min > 0 ? <HoursMinutes min={min} /> : 'Lights-out'}</div>
+      <div className="sky-label">{min > 0 ? `until lights-out at ${fmtTime(a.lightsOut)}` : `Lights-out was at ${fmtTime(a.lightsOut)}`}</div>
+      {min > 0 && <p className="sky-note">30–60 minutes of something that produces nothing.</p>}
+    </section>
   );
 }
 
@@ -473,9 +470,21 @@ function Prompt() {
   );
 }
 
+/** Today's last step. Waits quietly until the wrap-up window, then asks. */
+function ShutdownStep() {
+  const d = useDay().data;
+  const st = useSettings<{ wrapUpMin: number; startMin: number }>('shutdown').data;
+  const [, navigate] = useLocation();
+  if (!d) return null;
+  const go = () => navigate('/shutdown');
+  if (d.shutdownAt) return <Step icon="Moon" title="Shut Down" state="done" status={`Done at ${fmtTime(d.shutdownAt)}`} onClick={go} />;
+  const soon = d.minutesToStop <= (st?.wrapUpMin ?? 30);
+  return <Step icon="Moon" title="Shut Down" state={soon ? 'todo' : 'later'} status={soon ? `Your stop is in ${Math.max(0, d.minutesToStop)} min` : `Around ${fmtTime(dt(d.anchors.effectiveStop).minus({ minutes: st?.startMin ?? 10 }).toISO()!)}`} cta={soon ? 'Start Shutdown' : 'Start Early'} onClick={go} />;
+}
+
 export default defineWebModule({
   id: 'shutdown',
   routes: [{ path: '/shutdown', component: ShutdownPage }],
-  widgets: { countdown: Countdown, prompt: Prompt },
+  widgets: { step: ShutdownStep, countdown: Countdown, prompt: Prompt },
   commands: [{ id: 'shutdown.start', label: 'Start Shutdown', group: 'Shutdown', run: () => '/shutdown' }],
 });

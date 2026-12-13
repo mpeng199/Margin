@@ -10,7 +10,7 @@ import { buildSummary, metricsForClaude, weeksParam, MAX_WEEKS } from './build';
 export default defineModule({
   id: 'insights',
   name: 'Insights',
-  description: 'Sleep, energy, stop adherence, carry-overs, must-dos, time per project, and habit consistency over 4 to 12 weeks.',
+  description: 'Trends in sleep, energy, the stop and your time.',
   routes(r, ctx) {
     r.get('/summary', (c) => {
       const raw = c.req.query('weeks');
@@ -19,7 +19,7 @@ export default defineModule({
       return c.json(buildSummary(ctx, weeks.data));
     });
   },
-  nav: [{ id: 'insights', label: 'Insights', icon: 'ChartLine', path: '/insights', section: 'main', order: 50, shortcut: 'Mod+7', work: false }],
+  nav: [{ id: 'insights', label: 'Insights', icon: 'ChartLine', path: '/insights', section: 'main', group: 'progress', order: 40, shortcut: 'Mod+5', work: false }],
   claude: {
     tools: [{
       name: 'get_metrics',

@@ -57,7 +57,7 @@ export type BackupService = ReturnType<typeof createBackupService>;
 export default defineModule({
   id: 'backup',
   name: 'Backup and export',
-  description: 'A daily local backup of the database, and JSON/CSV export of everything.',
+  description: 'A daily local backup, and export to JSON or CSV.',
   core: true,
   settings,
   service: createBackupService,

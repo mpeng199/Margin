@@ -270,7 +270,7 @@ export type DayService = ReturnType<typeof createDayService>;
 export default defineModule({
   id: 'day',
   name: 'Day anchors',
-  description: 'Wake time, lights-out, the hard stop, fixed blocks, capacity, and the day/evening/off-day mode.',
+  description: 'Wake time, the stop, lights-out and fixed blocks.',
   core: true,
   settings,
   migrations: [
@@ -281,8 +281,7 @@ export default defineModule({
   service: createDayService,
   widgets: [
     { id: 'no-capacity', slot: 'today.banner', order: 30 },
-    { id: 'horizon', slot: 'today.side', order: 0 },
-    { id: 'capacity', slot: 'today.side', order: 10 },
+    { id: 'horizon', slot: 'today.hero', order: 0 },
     { id: 'timeline', slot: 'today.side', order: 20 },
   ],
   emits: ['day.started', 'day.late_night_declared', 'day.late_night_cancelled', 'stop.broken', 'mode.changed'],

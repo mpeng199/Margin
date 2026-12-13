@@ -251,7 +251,7 @@ export type FocusService = ReturnType<typeof createFocusService>;
 export default defineModule({
   id: 'focus',
   name: 'Focus',
-  description: 'One project at a time: a 50-minute block, then ten minutes away from screens. Time is logged to the project.',
+  description: '50-minute blocks on one project, then a screen break.',
   requires: ['day'],
   settings,
   migrations: [
@@ -319,8 +319,8 @@ export default defineModule({
     r.post('/resume', (c) => c.json(svc().resume()));
     r.post('/stop', (c) => c.json({ log: svc().stop() }));
   },
-  nav: [{ id: 'focus', label: 'Focus', icon: 'Timer', path: '/focus', section: 'main', order: 35, work: true }],
-  widgets: [{ id: 'timer', slot: 'today.main', order: 50 }],
+  nav: [{ id: 'focus', label: 'Focus', icon: 'Timer', path: '/focus', section: 'more', order: 35, work: true }],
+  widgets: [{ id: 'step', slot: 'today.loop', order: 20 }],
   claude: {
     context: (ctx) => {
       const f = ctx.service<FocusService>('focus');

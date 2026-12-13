@@ -27,8 +27,8 @@ const render = (el: any, path: string, search = '') => renderToString(h(QueryCli
 const route = (m: any, path: string) => m.routes.find((r: any) => r.path === path).component;
 
 test('renders', () => {
-  expect(render(h(mod.sidebar!, { locked: false }), '/projects/p1')).toContain('Delphic');
   const list = render(h(route(mod, '/projects')), '/projects');
+  expect(list).toContain('Delphic');
   expect(list).toContain('Adding projects is locked');
   expect(list).toContain('Activate…');
   for (const v of ['', 'tasks', 'timeline', 'calendar', 'people', 'notes', 'log']) {

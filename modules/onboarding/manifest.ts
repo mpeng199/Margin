@@ -40,7 +40,7 @@ function blockEvent(b: (typeof SEED_BLOCKS)[number]) {
 export default defineModule({
   id: 'onboarding',
   name: 'Onboarding',
-  description: 'First-run setup: accounts, wake time, fixed blocks, off-day, projects, owners, deadlines, baseline.',
+  description: 'The first-run setup.',
   routes(r, ctx) {
     r.get('/state', (c) => c.json({ ...getState(ctx), steps: STEPS }));
     r.post('/step', async (c) => {
