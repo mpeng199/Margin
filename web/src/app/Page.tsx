@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
-import { IconButton, Icon } from '../ui';
+import { Icon } from '../ui';
 import { useApi } from '../lib/query';
-import { openPalette } from './palette-store';
 import { useNavGroup } from './nav';
 
 /**
@@ -38,7 +37,6 @@ export function Page({ title, actions, children, width = 'wide', subtitle }: { t
             </button>
           )}
           {actions}
-          <IconButton icon="Search" label="Search and commands (⌘K)" onClick={openPalette} />
         </div>
       </div>
       <div className="content" onScroll={(e) => setScrolled((e.target as HTMLElement).scrollTop > 44)}>

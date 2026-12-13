@@ -108,7 +108,7 @@ function EventSheet({ picked, onClose }: { picked: Picked | null; onClose: () =>
             {!i.busy && <Item><div className="title">Availability</div><span className="meta">Shown as free</span></Item>}
           </Group>
           <p className="small muted" style={{ marginTop: 10 }}>
-            {i.source === 'fixed' ? 'Fixed blocks are edited in Settings → Day anchors.' : 'Read-only here. Edit it in Google Calendar.'}
+            {i.source === 'fixed' ? 'Fixed blocks are edited in Settings → Sleep and Schedule.' : 'Read-only here. Edit it in Google Calendar.'}
           </p>
         </>
       )}
@@ -315,7 +315,6 @@ export default defineWebModule({
   id: 'calendar',
   routes: [{ path: '/calendar', component: CalendarPage, work: true }],
   commands: [
-    { id: 'calendar.open', label: 'Open calendar', group: 'Go', shortcut: '⌘2', run: () => '/calendar' },
     { id: 'calendar.month', label: 'Open calendar in month view', group: 'Go', run: () => '/calendar?view=month' },
   ],
 });

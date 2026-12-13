@@ -9,6 +9,8 @@ export interface WebCommand {
   label: string;
   group?: string;
   shortcut?: string;
+  /** Extra words the palette matches. */
+  keywords?: string[];
   /** Return a path to navigate to, or perform an action. */
   run: (ctx: { navigate: (to: string) => void }) => void | string | Promise<void>;
 }
@@ -20,6 +22,8 @@ export interface WebModule {
   commands?: WebCommand[];
   /** Replaces the auto-generated settings form for this module. */
   settingsPanel?: ComponentType<any>;
+  /** Show the generated settings form above the custom panel (Day: wake time before the blocks editor). */
+  settingsPanelAfter?: boolean;
   /** Settings keys the custom panel edits, hidden from the generated form. */
   settingsHide?: string[];
 }

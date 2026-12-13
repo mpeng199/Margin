@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, Route, Switch, useLocation, Redirect } from 'wouter';
 import { Icon, Button } from '../ui';
 import { useModules, useDay, useHotkey, isTyping } from '../lib/hooks';
@@ -70,12 +70,14 @@ export function Shell() {
     <div className={`app ${evening || fullscreen ? 'no-sidebar' : ''}`}>
       {!evening && !fullscreen ? (
         <aside className="sidebar" aria-label="Sidebar">
+          <button type="button" className="side-search" onClick={openPalette}><Icon name="Search" size={14} /><span>Search</span><span className="kbd">⌘K</span></button>
           <nav>
-            {sidebarItems(nav).map((n) => <NavItem key={n.id} n={n} locked={locked && !!n.work} current={n.paths.some((p) => isAt(loc, p)) || (n.path === '/today' && TODAY_FLOWS.some((p) => isAt(loc, p)))} />)}
+            {sidebarItems(nav).map((n) => <NavItem key={n.id} n={n} locked={locked && !!n.work} current={n.paths.some((p) => isAt(loc, p))} />)}
+            <MoreItems items={nav.filter((n) => n.section === 'more')} loc={loc} locked={locked} />
           </nav>
           <div className="side-foot">
             {navSecondary.map((n) => <NavItem key={n.id} n={n} locked={locked && !!n.work} current={isAt(loc, n.path)} />)}
-            <NavItem n={{ path: '/settings', icon: 'Settings', label: 'Settings' }} locked={false} current={isAt(loc, '/settings') || isAt(loc, '/rules')} />
+            <NavItem n={{ path: '/settings', icon: 'Settings', label: 'Settings' }} locked={false} current={isAt(loc, '/settings')} />
           </div>
         </aside>
       ) : <div />}
@@ -100,8 +102,23 @@ export function Shell() {
   );
 }
 
-/** Flows that start from Today keep Today selected in the sidebar. */
-const TODAY_FLOWS = ['/plan', '/focus', '/shutdown', '/review', '/offday'];
+/** Pages that aren't one of the five places, folded under More. It opens by itself while you're on one of them. */
+function MoreItems({ items, loc, locked }: { items: { id: string; path: string; icon: string; label: string; work?: boolean }[]; loc: string; locked: boolean }) {
+  const here = items.some((n) => isAt(loc, n.path));
+  const saved = () => localStorage.getItem('margin.sidebar.more') === 'open';
+  const [open, setOpen] = useState(() => here || saved());
+  useEffect(() => setOpen(here || saved()), [here]);
+  if (!items.length) return null;
+  const toggle = () => { localStorage.setItem('margin.sidebar.more', open ? 'closed' : 'open'); setOpen(!open); };
+  return (
+    <>
+      <button type="button" className="side-section side-toggle" aria-expanded={open} onClick={toggle}>
+        More <Icon name={open ? 'ChevronDown' : 'ChevronRight'} size={13} />
+      </button>
+      {open && items.map((n) => <NavItem key={n.id} n={n} locked={locked && !!n.work} current={isAt(loc, n.path)} />)}
+    </>
+  );
+}
 
 function NavItem({ n, current, locked }: { n: { path: string; icon: string; label: string }; current: boolean; locked: boolean }) {
   return (
@@ -136,7 +153,7 @@ function EveningView() {
   const done = !!day.data?.shutdownAt;
   return (
     <div className="main evening-main">
-      <div className="toolbar"><div className="actions"><Button variant="plain" icon="LifeBuoy" onClick={() => navigate('/help')}>Get help</Button></div></div>
+      <div className="toolbar"><div className="actions"><Button variant="plain" icon="LifeBuoy" onClick={() => navigate('/help')}>Get Help</Button></div></div>
       <div className="content">
         <div className="content-narrow evening-stack">
           <WidgetSlot slot="evening" />

@@ -342,5 +342,4 @@ export default defineWebModule({
   id: 'ai',
   routes: [{ path: '/ask', component: AskPage, work: true }],
   settingsPanel: AiPanel,
-  commands: [{ id: 'ai.ask', label: 'Ask Claude', group: 'Claude', run: () => '/ask' }],
 });

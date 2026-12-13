@@ -414,10 +414,12 @@ export function createFlow(ctx: Ctx, h: FlowHelpers) {
     }
 
     // Must-dos are exactly what was chosen: anything offered in step 3 and left unchecked is released.
+    // Brain-dump items marked must-do were never offered there (they didn't exist yet), so they stay.
     const keep = new Set([...p.mustDos, ...p.triage.filter((t) => t.decision === 'first').map((t) => t.taskId)]);
+    const fresh = new Set(p.items.filter((i) => i.mustDo).map((i) => i.text));
     for (const id of keep) if (td().task(id)) td().setMeta(id, { mustDoDate: planDate });
     for (const t of candidates(planDate, new Set(p.carry.map((c) => c.taskId)))) {
-      if (!keep.has(t.id) && t.mustDoDate === planDate) td().setMeta(t.id, { mustDoDate: null });
+      if (!keep.has(t.id) && !fresh.has(t.content) && t.mustDoDate === planDate) td().setMeta(t.id, { mustDoDate: null });
     }
 
     const t = now();

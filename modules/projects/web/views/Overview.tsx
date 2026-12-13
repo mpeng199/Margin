@@ -65,7 +65,7 @@ function StatusSheet({ p, onClose }: { p: Project; onClose: () => void }) {
   };
   const opts: { value: Status; label: string }[] = [{ value: 'core', label: 'Core' }, { value: 'maintain', label: 'Maintain' }, { value: 'pause', label: 'Pause' }, { value: 'drop', label: 'Drop' }];
   return (
-    <Sheet open onClose={onClose} title="Change Status" subtitle={`${p.name} is ${STATUS_LABEL[p.status].toLowerCase()} now.`}
+    <Sheet open onClose={onClose} title="Change Status" subtitle={`${p.name} is set to ${STATUS_LABEL[p.status]}.`}
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={busy || status === p.status} onClick={submit}>{status === 'drop' ? 'Drop Project' : status === 'pause' ? 'Pause Project' : `Set to ${STATUS_LABEL[status]}`}</Button></>}>
       <div className="stack">
         <Segmented label="New status" value={status} onChange={setStatus} options={p.isSchool ? opts.slice(0, 2) : opts} />

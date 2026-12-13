@@ -242,5 +242,4 @@ export default defineWebModule({
   routes: [{ path: '/rules', component: RulesPage, work: false }],
   widgets: { alerts: AlertsWidget },
   settingsPanel: RulesEditor,
-  commands: [{ id: 'rules.open', label: 'Open rules', group: 'Rules', run: () => '/rules' }],
 });

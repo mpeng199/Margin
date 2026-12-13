@@ -79,7 +79,7 @@ export default defineModule({
     { id: 'compile', every: 15, run: (ctx) => { compile(ctx, b(ctx)); } },
     { id: 'purge', at: () => ['03:40'], run: (ctx) => { b(ctx).purge(); } },
   ],
-  nav: [{ id: 'brain', label: 'Notes', icon: 'NotebookPen', path: '/brain', section: 'main', order: 25, shortcut: 'Mod+4' }],
+  nav: [{ id: 'brain', label: 'Notes', icon: 'NotebookPen', path: '/brain', section: 'main', order: 25, shortcut: 'Mod+4', keywords: ['brain', 'journal', 'note', 'write', 'second brain'] }],
   widgets: [{ id: 'today', slot: 'today.side', order: 25 }],
 
   init(ctx) {

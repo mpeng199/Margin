@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useLocation, useSearch } from 'wouter';
 import { defineWebModule } from '@web/lib/module';
 import { useApi, useAction } from '@web/lib/query';
 import { useDay, useNow } from '@web/lib/hooks';
@@ -13,6 +14,11 @@ function Horizon() {
   const now = useNow(15_000);
   const timeline = useApi<TimelineItem[]>(day.data ? `/api/day/timeline?date=${day.data.date}` : null);
   const [late, setLate] = useState(false);
+  const search = useSearch();
+  const [, navigate] = useLocation();
+  useEffect(() => { // ⌘K → Work Late Tonight… lands here with ?late=1
+    if (new URLSearchParams(search).get('late') === '1') { setLate(true); navigate('/today', { replace: true }); }
+  }, [search]);
   const d = day.data;
   if (!d) return null;
   const a = d.anchors;
@@ -32,9 +38,9 @@ function Horizon() {
           <div className="sky-label">{toStop > 0 ? `until your stop at ${fmtTime(a.effectiveStop)}` : `Your stop was ${fmtTime(a.effectiveStop)}`}</div>
         </div>
         <div className="row">
-          {d.lateNight && <Tag tone="dusk">Late night +{d.lateNight.extensionMin}m</Tag>}
-          {!d.lateNight && d.mode === 'day' && d.lateNightAvailable.allowed && <Button variant="plain" onClick={() => setLate(true)}>Late Night…</Button>}
-          <InfoTip label="Why a stop?"><Why source="Bennett 2018">Detaching after hours has the strongest link to lower fatigue.</Why></InfoTip>
+          {d.lateNight && <Tag tone="dusk">Working late +{d.lateNight.extensionMin}m</Tag>}
+          {!d.lateNight && d.mode === 'day' && d.lateNightAvailable.allowed && <Button variant="plain" onClick={() => setLate(true)}>Work Late Tonight…</Button>}
+          <InfoTip label="What happens at the stop?"><Why source="Bennett 2018">At your stop, work views close until morning. Detaching after hours has the strongest link to lower fatigue.</Why></InfoTip>
         </div>
       </div>
       <div className="horizon" aria-hidden="true">
@@ -63,10 +69,12 @@ function LateNightSheet({ open, onClose }: { open: boolean; onClose: () => void 
   const d = day.data;
   if (!d) return null;
   const ext = 60;
+  const can = d.lateNightAvailable.allowed && !d.lateNight && d.mode === 'day';
   return (
-    <Sheet open={open} onClose={onClose} title="Declare a late night"
-      subtitle={`Tonight’s stop moves up to ${ext} minutes later. Lights-out stays at ${fmtTime(d.anchors.lightsOut)}. One per week, declared before 4 PM.`}
-      footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!reason.trim() || declare.isPending} onClick={() => declare.mutate({ reason } as any)}>Declare Late Night</Button></>}>
+    <Sheet open={open} onClose={onClose} title="Work late tonight"
+      subtitle={can ? `Your stop moves up to ${ext} minutes later. Lights-out stays at ${fmtTime(d.anchors.lightsOut)}. One a week, chosen before 4 PM.`
+        : d.lateNight ? 'You’re already working late tonight.' : d.lateNightAvailable.reason ?? 'Not available right now.'}
+      footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!can || !reason.trim() || declare.isPending} onClick={() => declare.mutate({ reason } as any)}>Work Late Tonight</Button></>}>
       <Input style={{ width: '100%' }} autoFocus placeholder="What needs the extra time?" value={reason} onChange={(e) => setReason(e.target.value)} />
       <p className="small muted" style={{ marginTop: 10 }}>Anything that still doesn’t fit goes to triage, not into the night.</p>
     </Sheet>
@@ -123,8 +131,9 @@ export default defineWebModule({
   id: 'day',
   widgets: { horizon: Horizon, timeline: TimelineWidget, 'no-capacity': NoCapacityBanner },
   settingsPanel: DaySettingsPanel,
+  settingsPanelAfter: true,
   settingsHide: ['fixedBlocks'],
   commands: [
-    { id: 'late-night', label: 'Declare a late night', group: 'Day', run: () => '/today' },
+    { id: 'late-night', label: 'Work Late Tonight…', group: 'Day', keywords: ['late night', 'stay late', 'later stop', 'extend stop'], run: () => '/today?late=1' },
   ],
 });

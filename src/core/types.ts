@@ -68,6 +68,8 @@ export interface NavEntry {
   order: number;
   /** Shown in the command palette and as a menu accelerator hint, e.g. 'Mod+1'. */
   shortcut?: string;
+  /** Extra words the command palette matches, e.g. ['start shutdown', 'end the day']. */
+  keywords?: string[];
   /** Counts as a "work view" (gated in Evening mode and on the off-day). */
   work?: boolean;
 }

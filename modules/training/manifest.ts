@@ -204,7 +204,7 @@ export default defineModule({
       return c.json({ ok: true });
     });
   },
-  nav: [{ id: 'training', label: 'Training', icon: 'Dumbbell', path: '/training', section: 'main', group: 'progress', order: 42, shortcut: 'Mod+7', work: false }],
+  nav: [{ id: 'training', label: 'Training', icon: 'Dumbbell', path: '/training', section: 'main', group: 'progress', order: 42, shortcut: 'Mod+7', keywords: ['log session', 'log a training session', 'workout', 'badminton', 'exercise', 'gym'], work: false }],
   widgets: [{ id: 'today', slot: 'today.side', order: 40 }],
   claude: {
     context: (ctx) => {

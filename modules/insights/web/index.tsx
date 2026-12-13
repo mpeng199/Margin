@@ -252,5 +252,4 @@ function InsightsPage() {
 export default defineWebModule({
   id: 'insights',
   routes: [{ path: '/insights', component: InsightsPage, work: false }],
-  commands: [{ id: 'insights.open', label: 'Open Insights', group: 'Insights', run: () => '/insights' }],
 });

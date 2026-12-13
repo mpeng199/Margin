@@ -499,5 +499,4 @@ export default defineWebModule({
   id: 'plan',
   routes: [{ path: '/plan', component: PlanPage, work: true }],
   widgets: { step: PlanStep, 'must-dos': MustDosWidget, homework: HomeworkWidget, 'carry-triage': CarryTriageWidget },
-  commands: [{ id: 'plan.open', label: 'Plan the day', group: 'Plan', run: () => '/plan' }],
 });

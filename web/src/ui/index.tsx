@@ -122,7 +122,7 @@ export function Section({ title, why, meta, end, footer, children, id }: { title
       {(title || end) && (
         <header>
           {title && <h2>{title}</h2>}
-          {why && <InfoTip>{why}</InfoTip>}
+          {why && <InfoTip label={typeof title === 'string' ? `About ${title}` : undefined}>{why}</InfoTip>}
           {meta && <span className="meta">{meta}</span>}
           {end && <div className="end">{end}</div>}
         </header>
@@ -180,7 +180,7 @@ export function Banner({ tone, icon, children, why, action, onDismiss }: { tone?
     <div className={`banner ${tone ?? ''}`} role={tone === 'red' ? 'alert' : 'status'}>
       <span className="icon"><Icon name={icon} size={18} /></span>
       <div className="body">{children}</div>
-      {why && <InfoTip>{why}</InfoTip>}
+      {why && <InfoTip label="Why am I seeing this?">{why}</InfoTip>}
       {action}
       {onDismiss && <button className="btn icon" aria-label="Dismiss for today" title="Dismiss for today" onClick={onDismiss}><X size={14} /></button>}
     </div>

@@ -1,35 +1,49 @@
-import { useEffect, useState } from 'react';
-import { Command } from 'cmdk';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Command, defaultFilter } from 'cmdk';
 import { useLocation } from 'wouter';
 import { Icon } from '../ui';
 import { usePaletteOpen, closePalette, openCapture } from './palette-store';
-import { webModules } from '../lib/webModule';
-import { useModules } from '../lib/hooks';
+import { webModules, webModule } from '../lib/webModule';
+import { useModules, type ModuleInfo } from '../lib/hooks';
 import { useApi } from '../lib/query';
+import { humanize } from './Settings';
 
-export function Palette({ nav }: { nav: { id: string; label: string; icon: string; path: string; shortcut?: string }[] }) {
+/** Pages and actions first: a note titled "Late…" shouldn't outrank Work Late Tonight, nor a settings page the page itself. */
+const filter = (value: string, search: string, keywords?: string[]) =>
+  defaultFilter(value, search, keywords) * (value.startsWith('note ') ? 0.5 : value.startsWith('settings ') ? 0.8 : 1);
+/** A settings page matches its own field names, so "wake time" finds Sleep and Schedule. */
+const settingWords = (m: ModuleInfo) => [m.description, ...Object.entries<any>(m.settingsSchema?.properties ?? {}).map(([k, s]) => s.title ?? humanize(k))];
+
+/** cmdk 1.1 ranks items within a group but never reorders the groups, so a search shows one flat list, best match first. */
+function Grp({ flat, heading, children }: { flat: boolean; heading: string; children: ReactNode }) {
+  return flat ? <>{children}</> : <Command.Group heading={heading}>{children}</Command.Group>;
+}
+
+export function Palette({ nav }: { nav: ModuleInfo['nav'] }) {
   const open = usePaletteOpen();
   const [, navigate] = useLocation();
   const [search, setSearch] = useState('');
   const modules = useModules();
-  const enabled = new Set((modules.data ?? []).filter((m) => m.enabled).map((m) => m.id));
+  const on = (modules.data ?? []).filter((m) => m.enabled);
+  const enabled = new Set(on.map((m) => m.id));
   const projects = useApi<any[]>(enabled.has('projects') && open ? '/api/projects' : null);
   const notes = useApi<{ id: string; title: string; area: string }[]>(enabled.has('brain') && open ? '/api/brain/titles' : null);
   useEffect(() => { if (!open) setSearch(''); }, [open]);
   if (!open) return null;
   const go = (path: string) => { closePalette(); navigate(path); };
+  const searching = search.trim().length >= 2;
   const commands = webModules.filter((w) => enabled.has(w.id)).flatMap((w) => w.commands ?? []);
   const groups = new Map<string, typeof commands>();
   for (const c of commands) { const g = c.group ?? 'Actions'; groups.set(g, [...(groups.get(g) ?? []), c]); }
   return (
     <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) closePalette(); }}>
-      <Command label="Command palette" loop onKeyDown={(e) => { if (e.key === 'Escape') closePalette(); }}>
-        <Command.Input autoFocus placeholder="Go to, or do…" value={search} onValueChange={setSearch} />
+      <Command label="Search Margin" loop filter={filter} onKeyDown={(e) => { if (e.key === 'Escape') closePalette(); }}>
+        <Command.Input autoFocus placeholder="Search pages, actions and settings" value={search} onValueChange={setSearch} />
         <Command.List>
           <Command.Empty>No matches.</Command.Empty>
-          <Command.Group heading="Go to">
+          <Grp flat={searching} heading="Go to">
             {nav.map((n) => (
-              <Command.Item key={n.id} value={`go ${n.label}`} onSelect={() => go(n.path)}>
+              <Command.Item key={n.id} value={`go ${n.label}`} keywords={n.keywords} onSelect={() => go(n.path)}>
                 <Icon name={n.icon} /> {n.label}
                 {n.shortcut && <span className="kbd">{n.shortcut.replace('Mod+', '⌘')}</span>}
               </Command.Item>
@@ -39,28 +53,18 @@ export function Palette({ nav }: { nav: { id: string; label: string; icon: strin
                 <span className="dot" style={{ width: 9, height: 9, borderRadius: 5, background: p.color, display: 'inline-block', margin: '0 3px' }} /> {p.name}
               </Command.Item>
             ))}
-          </Command.Group>
-          <Command.Group heading="Actions">
-            <Command.Item value="quick capture new task" onSelect={() => { closePalette(); openCapture(); }}>
-              <Icon name="Plus" /> Quick capture <span className="kbd">⌘N</span>
+          </Grp>
+          <Grp flat={searching} heading="Actions">
+            <Command.Item value="quick capture" keywords={['new task', 'add task', 'inbox', 'jot']} onSelect={() => { closePalette(); openCapture(); }}>
+              <Icon name="Plus" /> Quick Capture <span className="kbd">⌘N</span>
             </Command.Item>
-            <Command.Item value="review changes" onSelect={() => go('/changes')}><Icon name="GitPullRequestArrow" /> Review changes</Command.Item>
-            <Command.Item value="settings preferences" onSelect={() => go('/settings')}><Icon name="Settings" /> Settings <span className="kbd">⌘,</span></Command.Item>
-            <Command.Item value="get help 988" onSelect={() => go('/help')}><Icon name="LifeBuoy" /> Get help</Command.Item>
-          </Command.Group>
-          {search.trim().length >= 2 && !!notes.data?.length && (
-            <Command.Group heading="Notes">
-              {notes.data.map((n) => (
-                <Command.Item key={n.id} value={`note ${n.title} ${n.area}`} onSelect={() => go(`/brain/${n.id}`)}>
-                  <Icon name="FileText" /> {n.title}<span className="kbd">{n.area}</span>
-                </Command.Item>
-              ))}
-            </Command.Group>
-          )}
+            <Command.Item value="changes to review" keywords={['pending', 'approve', 'apply', 'proposed']} onSelect={() => go('/changes')}><Icon name="GitPullRequestArrow" /> Changes to Review</Command.Item>
+            <Command.Item value="open settings" keywords={['preferences']} onSelect={() => go('/settings')}><Icon name="Settings" /> Settings <span className="kbd">⌘,</span></Command.Item>
+          </Grp>
           {[...groups.entries()].map(([g, list]) => (
-            <Command.Group key={g} heading={g}>
+            <Grp key={g} flat={searching} heading={g}>
               {list.map((c) => (
-                <Command.Item key={c.id} value={`${g} ${c.label}`} onSelect={async () => {
+                <Command.Item key={c.id} value={`${g} ${c.label}`} keywords={c.keywords} onSelect={async () => {
                   closePalette();
                   const out = await c.run({ navigate });
                   if (typeof out === 'string') navigate(out);
@@ -68,8 +72,26 @@ export function Palette({ nav }: { nav: { id: string; label: string; icon: strin
                   {c.label}{c.shortcut && <span className="kbd">{c.shortcut}</span>}
                 </Command.Item>
               ))}
-            </Command.Group>
+            </Grp>
           ))}
+          {searching && (
+            <Grp flat={searching} heading="Settings">
+              {on.filter((m) => m.hasSettings || webModule(m.id)?.settingsPanel).map((m) => (
+                <Command.Item key={m.id} value={`settings ${m.name}`} keywords={settingWords(m)} onSelect={() => go(`/settings/${m.id}`)}>
+                  <Icon name="Settings" /> {m.name}<span className="kbd">Settings</span>
+                </Command.Item>
+              ))}
+            </Grp>
+          )}
+          {searching && !!notes.data?.length && (
+            <Grp flat={searching} heading="Notes">
+              {notes.data.map((n) => (
+                <Command.Item key={n.id} value={`note ${n.title} ${n.area}`} onSelect={() => go(`/brain/${n.id}`)}>
+                  <Icon name="FileText" /> {n.title}<span className="kbd">{n.area}</span>
+                </Command.Item>
+              ))}
+            </Grp>
+          )}
         </Command.List>
       </Command>
     </div>

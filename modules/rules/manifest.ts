@@ -235,7 +235,7 @@ export default defineModule({
   id: 'rules',
   name: 'Rules',
   description: 'If-then rules that flag patterns and suggest changes.',
-  nav: [{ id: 'rules', label: 'Rules', icon: 'Workflow', path: '/rules', section: 'more', order: 85, work: false }],
+  nav: [{ id: 'rules', label: 'Rules', icon: 'Workflow', path: '/rules', section: 'more', order: 85, keywords: ['automation', 'if then', 'triggers'], work: false }],
   widgets: [{ id: 'alerts', slot: 'today.banner', order: 10 }],
   rules: { actions: ruleActions, defaults: defaultRules },
   jobs: [{

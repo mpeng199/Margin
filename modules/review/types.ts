@@ -5,7 +5,7 @@ import { addDays, weekStartOf, type ISODate } from '../../src/core/time';
 const hhmm = z.string().regex(/^\d{2}:\d{2}$/);
 
 export const settingsSchema = z.object({
-  reviewDay: z.number().int().min(1).max(7).default(7).describe('Day of the weekly review (7 = Sunday).'),
+  reviewDay: z.number().int().min(1).max(7).default(7).meta({ title: 'Review Day' }),
   reviewTime: hhmm.default('15:00').describe('When the review reminder appears.'),
   durationMin: z.number().int().min(15).max(120).default(45).describe('How long the review should take.'),
   blockMin: z.number().int().min(30).max(180).default(90).describe('Length of the deep-work block proposed for each priority.'),

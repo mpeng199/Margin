@@ -16,12 +16,12 @@ import { startAuth, refresh, revoke, ReconnectRequired, BASE_SCOPES, SCOPES, typ
 import { createMockGoogle } from '../../src/integrations/google/mock';
 
 const settings = z.object({
-  mode: z.enum(['mock', 'live']).default('mock').describe('Live uses your Google account; mock uses a local stand-in.'),
-  syncEveryMin: z.number().int().min(1).max(60).default(5),
-  blocksCalendarName: z.string().default('Margin · Blocks').describe('The calendar Margin writes time blocks to.'),
-  projectCalendarPrefix: z.string().default('Project · ').describe('Prefix for per-project calendars.'),
-  pastDays: z.number().int().min(7).max(365).default(60).describe('How far back the first full sync reaches.'),
-  hiddenCalendars: z.array(z.string()).default([]).describe('Calendar ids to ignore in Margin.'),
+  mode: z.enum(['mock', 'live']).default('mock').meta({ advanced: true }).describe('Live uses your Google account; mock uses a local stand-in.'),
+  syncEveryMin: z.number().int().min(1).max(60).default(5).meta({ advanced: true }),
+  blocksCalendarName: z.string().default('Margin · Blocks').meta({ advanced: true }).describe('The calendar Margin writes time blocks to.'),
+  projectCalendarPrefix: z.string().default('Project · ').meta({ advanced: true }).describe('Prefix for per-project calendars.'),
+  pastDays: z.number().int().min(7).max(365).default(60).meta({ advanced: true }).describe('How far back the first full sync reaches.'),
+  hiddenCalendars: z.array(z.string()).default([]).meta({ advanced: true }).describe('Calendar ids to ignore in Margin.'),
 });
 type Settings = z.infer<typeof settings>;
 

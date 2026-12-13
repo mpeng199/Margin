@@ -89,7 +89,7 @@ export default defineModule({
      CREATE INDEX reviews_done ON reviews(completed_at);`,
   ],
   service: createReviewService,
-  nav: [{ id: 'review', label: 'Weekly Review', icon: 'ClipboardCheck', path: '/review', section: 'more', order: 50, shortcut: 'Mod+8', work: true }],
+  nav: [{ id: 'review', label: 'Weekly Review', icon: 'ClipboardCheck', path: '/review', section: 'more', order: 50, shortcut: 'Mod+8', keywords: ['start weekly review', 'week', 'reflect', 'priorities'], work: true }],
   widgets: [{ id: 'due', slot: 'today.loop', order: 40 }],
   emits: ['review.completed'],
   init(ctx) {

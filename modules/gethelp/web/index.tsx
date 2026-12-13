@@ -157,5 +157,4 @@ export default defineWebModule({
   id: 'gethelp',
   routes: [{ path: '/help', component: HelpPage, work: false }],
   widgets: { card: HelpCard },
-  commands: [{ id: 'gethelp.open', label: 'Get help', group: 'Help', run: () => '/help' }],
 });

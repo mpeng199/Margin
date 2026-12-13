@@ -249,7 +249,7 @@ function ScorePanel({ ctl: { c, cur, L, update } }: { ctl: Ctl }) {
           </Item>
           <Item>
             <div className="title">Stop</div>
-            <span className="meta">{s.stopBreaks === 0 ? 'Held every day' : `Broken ${s.stopBreaks} time${s.stopBreaks === 1 ? '' : 's'} on ${s.breakDays} day${s.breakDays === 1 ? '' : 's'}`}</span>
+            <span className="meta">{s.stopBreaks === 0 ? 'No breaks logged' : `Broken ${s.stopBreaks} time${s.stopBreaks === 1 ? '' : 's'} on ${s.breakDays} day${s.breakDays === 1 ? '' : 's'}`}</span>
           </Item>
           {s.shutdownDays != null && <Item><div className="title">Shutdown</div><span className="meta num">Completed on {s.shutdownDays} of {s.days} days</span></Item>}
         </Group>
@@ -726,5 +726,4 @@ export default defineWebModule({
   id: 'review',
   routes: [{ path: '/review', component: ReviewPage, work: true }],
   widgets: { due: DueWidget },
-  commands: [{ id: 'start-review', label: 'Start weekly review', group: 'Review', run: () => '/review' }],
 });

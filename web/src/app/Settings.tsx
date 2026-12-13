@@ -72,11 +72,13 @@ function ModulesList({ list }: { list: ModuleInfo[] }) {
 }
 
 function ModuleSettings({ m }: { m: ModuleInfo }) {
-  const Custom = webModule(m.id)?.settingsPanel;
+  const w = webModule(m.id);
+  const Custom = w?.settingsPanel;
   return (
     <>
-      {Custom && <Custom />}
+      {Custom && !w?.settingsPanelAfter && <Custom />}
       {m.hasSettings && <AutoForm m={m} />}
+      {Custom && w?.settingsPanelAfter && <Custom />}
     </>
   );
 }
@@ -99,21 +101,26 @@ function AutoForm({ m }: { m: ModuleInfo }) {
       toast(e.body?.issues?.[0] ? `${e.body.issues[0].path.join('.')}: ${e.body.issues[0].message}` : e.message);
     }
   };
+  const field = ([key, schema]: [string, any]) => {
+    const label = schema.title ?? humanize(key);
+    return (
+      <Item key={key} style={{ alignItems: isBlock(schema) ? 'flex-start' : 'center' }}>
+        <div className="title" style={{ maxWidth: isBlock(schema) ? 220 : undefined }}>
+          <div>{label}</div>
+          {schema.description && <div className="sub">{schema.description}</div>}
+        </div>
+        <div style={{ flex: isBlock(schema) ? 1 : undefined }}>
+          <FieldFor schema={schema} value={draft[key]} onChange={(v) => setDraft({ ...draft, [key]: v })} label={label} />
+        </div>
+      </Item>
+    );
+  };
+  const basic = Object.entries(props).filter(([, s]) => !s.advanced);
+  const advanced = Object.entries(props).filter(([, s]) => s.advanced);
   return (
     <Section title={m.name} why={m.description} end={<><Button disabled={!dirty} onClick={() => setDraft(values.data!)}>Revert</Button><Button variant="primary" disabled={!dirty} onClick={save}>Save</Button></>}>
-      <Group>
-        {Object.entries(props).map(([key, schema]) => (
-          <Item key={key} style={{ alignItems: isBlock(schema) ? 'flex-start' : 'center' }}>
-            <div className="title" style={{ maxWidth: isBlock(schema) ? 220 : undefined }}>
-              <div>{humanize(key)}</div>
-              {schema.description && <div className="sub">{schema.description}</div>}
-            </div>
-            <div style={{ flex: isBlock(schema) ? 1 : undefined }}>
-              <FieldFor schema={schema} value={draft[key]} onChange={(v) => setDraft({ ...draft, [key]: v })} label={humanize(key)} />
-            </div>
-          </Item>
-        ))}
-      </Group>
+      {basic.length > 0 && <Group>{basic.map(field)}</Group>}
+      {advanced.length > 0 && <Disclosure title="Advanced" count={advanced.length}><Group>{advanced.map(field)}</Group></Disclosure>}
     </Section>
   );
 }
@@ -127,7 +134,7 @@ function FieldFor({ schema, value, onChange, label }: { schema: any; value: any;
   }
   if (types.includes('boolean')) return <Toggle checked={!!value} onChange={onChange} label={label} />;
   if (types.includes('integer') || types.includes('number')) {
-    if (/day|weekday/i.test(label) && schema.minimum === 1 && schema.maximum === 7) {
+    if (/day|week/i.test(label) && schema.minimum === 1 && schema.maximum === 7) {
       return <Select value={value} onChange={(e) => onChange(Number(e.target.value))} aria-label={label}>{['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((d, i) => <option key={d} value={i + 1}>{d}</option>)}</Select>;
     }
     return <Input type="number" style={{ width: 90 }} value={value ?? ''} min={schema.minimum} max={schema.maximum} step={types.includes('integer') ? 1 : 0.1} onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))} aria-label={label} />;

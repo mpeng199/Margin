@@ -19,7 +19,7 @@ import {
 } from './model';
 
 export const settings = z.object({
-  wipLimit: z.number().int().min(1).max(6).default(2).describe('Most non-school projects that can be Core at once.'),
+  wipLimit: z.number().int().min(1).max(6).default(2).meta({ title: 'Core Projects at Once' }).describe('Most non-school projects you work on actively at the same time.'),
   defaultSeparation: z.enum(['hidden', 'milestones', 'everything']).default('milestones').describe('What a new project shows on Today and the main calendar besides work sessions and meetings.'),
   archiveTodoistOnDrop: z.boolean().default(false).describe('When you drop a project linked to a Todoist project, also archive that Todoist project (never deleted).'),
   mirrorPauseLabel: z.boolean().default(false).describe('When you pause a project, propose a change that labels its open Todoist tasks “paused”.'),
