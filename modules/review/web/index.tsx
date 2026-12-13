@@ -11,6 +11,8 @@ import type { AutoStats, DeadlineItem, TriageItem } from '../context';
 import type { SlotOption } from '../changes';
 import type { ReviewStep } from '../steps';
 import type { Decisions, Draft, Priority, Scores, TriageChoice, TriageDecision } from '../types';
+import type { PickStatus } from '../../projects/model';
+import { StatusChoice } from '../../projects/web/StatusPicker';
 import './review.css';
 
 // ---------------------------------------------------------------------------------------------- types
@@ -372,16 +374,16 @@ function WipPanel({ ctl: { c, refresh } }: { ctl: Ctl }) {
       </Section>
       <Section title="Statuses">
         <Group>
-          {p.list.length ? p.list.map((x) => <ProjectRow key={x.id} p={x} refresh={refresh} />) : <Empty>No projects yet.</Empty>}
+          {p.list.length ? p.list.map((x) => <ProjectRow key={x.id} p={x} wipLimit={p.wipLimit} refresh={refresh} />) : <Empty>No projects yet.</Empty>}
         </Group>
       </Section>
     </>
   );
 }
 
-function ProjectRow({ p, refresh }: { p: Proj; refresh: () => void }) {
+function ProjectRow({ p, wipLimit, refresh }: { p: Proj; wipLimit: number; refresh: () => void }) {
   const [open, setOpen] = useState(false);
-  const [to, setTo] = useState<'core' | 'maintain' | 'pause' | 'drop'>('core');
+  const [to, setTo] = useState<PickStatus>('core');
   const [restart, setRestart] = useState(p.restartDate ?? '');
   const [m, setM] = useState({ action: p.maintenance?.action ?? '', capMin: String(p.maintenance?.capMin ?? 60), told: p.maintenance?.told ?? '' });
   const [err, setErr] = useState('');
@@ -406,7 +408,7 @@ function ProjectRow({ p, refresh }: { p: Proj; refresh: () => void }) {
       </div>
       {open && (
         <>
-          <Segmented label={`New status for ${p.name}`} value={to} options={[{ value: 'core', label: 'Core' }, { value: 'maintain', label: 'Maintain' }, { value: 'pause', label: 'Pause' }, { value: 'drop', label: 'Drop' }]} onChange={setTo} />
+          <StatusChoice legend={`New status for ${p.name}`} value={to} options={p.isSchool ? ['core', 'maintain'] : ['core', 'maintain', 'pause', 'drop']} onChange={setTo} wipLimit={wipLimit} />
           {to === 'maintain' && (
             <div className="rv-grid">
               <Field label="Smallest weekly action"><Input value={m.action} onChange={(e) => setM({ ...m, action: e.target.value })} /></Field>
@@ -547,7 +549,7 @@ function RequiredRow({ r, done, maintain, refresh }: { r: { id: string; label: s
           {pick ? (
             <div className="rv-grid">
               <Field label="Maintain project to remove"><Select value={pid} onChange={(e) => setPid(e.target.value)}><option value="">Choose one</option>{maintain.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
-              <Field label="Then"><Segmented label="Pause or drop" value={status} options={[{ value: 'pause', label: 'Pause' }, { value: 'drop', label: 'Drop' }]} onChange={setStatus} /></Field>
+              <StatusChoice legend="Then" value={status} options={['pause', 'drop']} onChange={setStatus} />
               {status === 'pause' && <Field label="Restart date"><Input type="date" value={restart} onChange={(e) => setRestart(e.target.value)} /></Field>}
             </div>
           ) : (
@@ -609,7 +611,7 @@ function ProposedRow({ p, tradeOffs, locked, left, refresh }: { p: Proj; tradeOf
           <option value="">Choose something of equal size</option>
           {tradeOffs.map((t) => <option key={t.id} value={t.id}>{t.name}{size(t) ? ` · ${size(t)}` : ''}</option>)}
         </Select></Field>
-        <Field label="By"><Segmented label="Pause or drop" value={how} options={[{ value: 'pause', label: 'Pausing' }, { value: 'drop', label: 'Dropping' }]} onChange={setHow} /></Field>
+        <StatusChoice legend="Pause or drop it" value={how} options={['pause', 'drop']} onChange={setHow} disabled={locked} />
         {how === 'pause' && <Field label="Restart date"><Input type="date" value={restart} onChange={(e) => setRestart(e.target.value)} /></Field>}
       </div>
       <Err>{err}</Err>

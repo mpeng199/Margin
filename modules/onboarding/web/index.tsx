@@ -9,6 +9,7 @@ import { fmtDur, fmtDay, todayISO } from '@web/lib/format';
 import { TodoistAccount } from '../../todoist/web';
 import { GoogleAccount } from '../../google/web';
 import { FixedBlocksEditor } from '../../day/web/BlocksEditor';
+import { StatusMenu } from '../../projects/web/StatusPicker';
 import './onboarding.css';
 
 const TITLES = ['Connect your accounts', 'When do you wake up?', 'Your fixed weekly blocks', 'Off-day and weekly review', 'Projects become tabs', 'Delphic Medicine owners', 'Application deadlines', 'A baseline to measure against'];
@@ -196,7 +197,6 @@ function Week({ hasReview, hasOffday }: { hasReview: boolean; hasOffday: boolean
   );
 }
 
-const STATUSES = [['core', 'Core'], ['maintain', 'Maintain'], ['pause', 'Pause'], ['drop', 'Drop']] as const;
 function Projects() {
   const seeds = useApi<any[]>('/api/projects/seed-suggestions');
   const existing = useApi<any[]>('/api/projects');
@@ -234,9 +234,8 @@ function Projects() {
               <Input value={r.name} onChange={(e) => upd(i, { name: e.target.value })} aria-label="Project name" style={{ width: '100%' }} disabled={!r.include} />
               {r.note && <div className="sub" style={{ marginTop: 4 }}>{r.note}</div>}
             </div>
-            <Select value={r.status} onChange={(e) => upd(i, { status: e.target.value })} aria-label={`${r.name} status`} disabled={!r.include}>
-              {STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </Select>
+            <StatusMenu value={r.status} onPick={(status) => upd(i, { status })} label={`${r.name} status`} disabled={!r.include}
+              options={r.isSchool ? ['core', 'maintain'] : ['core', 'maintain', 'pause', 'drop']} />
             <Select value={r.link} onChange={(e) => upd(i, { link: e.target.value })} aria-label={`${r.name} Todoist link`} disabled={!r.include}>
               <option value="label">Todoist label</option>
               {left > 0 && <option value="create">New Todoist project</option>}
@@ -360,7 +359,7 @@ function Baseline({ has }: { has: (id: string) => boolean }) {
         {slider('energy', 'Energy (0–10)')}
         {slider('dread', 'Dread or cynicism (0–10)')}
         {slider('effective', '“I’m effective” (0–10)')}
-        <Item><div className="title"><div>Phase 1 starts</div><div className="sub">Stabilize for two weeks: hold the stop, sleep first, nothing new.</div></div><Input type="date" value={v.phase1Start} onChange={(e) => setV({ ...v, phase1Start: e.target.value })} aria-label="Phase 1 start" /></Item>
+        <Item><div className="title"><div>Phase 1 starts</div><div className="sub">Stabilize. Weeks 1–2: hold the stop, sleep first, nothing new.</div></div><Input type="date" value={v.phase1Start} onChange={(e) => setV({ ...v, phase1Start: e.target.value })} aria-label="Phase 1 start" /></Item>
       </Group>
       <Section title="Any of these, lately?" why="Any yes opens Get help. It’s there to help, not to label you.">
         <Group>

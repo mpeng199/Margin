@@ -153,6 +153,7 @@ describe('compiled from Margin', () => {
     const project = svc.byTitle('Delphic Medicine')!;
     expect(project.area).toBe('Projects');
     expect(project.auto).toContain('Maintenance line');
+    expect(project.auto).toContain('**Status:** Maintain. The minimum to keep it going.'); // the status says what it means
     expect(project.links.map((l) => l.title)).toContain('Priya');
     expect(svc.byTitle('Priya')!.backlinks.map((b) => b.title)).toContain('Delphic Medicine');
     expect(svc.byTitle('Routine')!.auto).toContain('Hard stop');

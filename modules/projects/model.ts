@@ -6,6 +6,24 @@ import { addDays, type ISODate } from '../../src/core/time';
 
 export const STATUSES = ['core', 'maintain', 'pause', 'drop', 'proposed'] as const;
 export type Status = (typeof STATUSES)[number];
+/** The statuses a person picks. Proposed is where a new project starts; it is never picked. */
+export type PickStatus = Exclude<Status, 'proposed'>;
+export const STATUS_NAME: Record<PickStatus, string> = { core: 'Core', maintain: 'Maintain', pause: 'Pause', drop: 'Drop' };
+
+const COUNT = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
+/**
+ * What each status means, in one plain line. Every screen that shows or picks a status uses these words,
+ * so the app reads as one. Core names the work-in-progress limit, so a changed limit changes the line.
+ */
+export function statusGloss(status: Status, wipLimit = 2): string {
+  switch (status) {
+    case 'core': return `Gets your best hours. ${COUNT[wipLimit] ?? wipLimit} at most, besides school.`;
+    case 'maintain': return 'The minimum to keep it going.';
+    case 'pause': return 'Nothing until the date you pick.';
+    case 'drop': return 'Off your plate.';
+    case 'proposed': return 'Waits until you pause or drop something of equal size.';
+  }
+}
 export const SEPARATIONS = ['hidden', 'milestones', 'everything'] as const;
 export type Separation = (typeof SEPARATIONS)[number];
 export type MilestoneKind = 'milestone' | 'deadline';

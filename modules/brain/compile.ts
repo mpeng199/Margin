@@ -8,6 +8,7 @@ import type { Ctx } from '../../src/core/types';
 import { kvGet } from '../../src/core/kv';
 import { today, addDays, fromISO, dateOf, fmtTime, fmtDuration, type ISODate } from '../../src/core/time';
 import { cleanTitle, titleKey } from './parse';
+import { statusGloss } from '../projects/model';
 import type { BrainService, DayNote, GenNote, Generated } from './service';
 
 const DAY = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -146,6 +147,11 @@ function projects(ctx: Ctx): Generated | null {
   const t0 = today();
   const deadlines: any[] = pr.deadlines(t0, addDays(t0, 90));
   const logs: any[] = focus?.timeLogs({ from: addDays(t0, -27), to: t0 }) ?? [];
+  const limit: number = pr.wipLimit?.() ?? 2;
+  // The status with what it means, so a note read months later still explains Core or Maintain.
+  const status = (p: any) => (p.archived
+    ? `Dropped. ${statusGloss('drop')} The tab is archived and its data kept.`
+    : `${STATUS[p.status] ?? p.status}${p.isSchool ? ', school' : ''}. ${statusGloss(p.status, limit)}`);
   const notes: GenNote[] = pr.list().map((p: any) => {
     const m = p.maintenance;
     const minutes = logs.filter((l) => l.projectId === p.id).reduce((n, l) => n + l.minutes, 0);
@@ -157,7 +163,7 @@ function projects(ctx: Ctx): Generated | null {
     return {
       source: `margin:project:${p.id}`, title: p.name, area: 'Projects',
       auto: blocks(
-        [`**Status:** ${p.archived ? 'Archived (data kept)' : STATUS[p.status] ?? p.status}${p.isSchool ? ', school' : ''}`,
+        [`**Status:** ${status(p)}`,
           ...(p.purpose ? [`**Purpose:** ${p.purpose}`] : []), ...(p.goal ? [`**Goal:** ${p.goal}`] : []),
           ...(m ? [`**Maintenance line:** ${m.action}, up to ${m.capMin} min a week${m.told ? `. Told: ${m.told}` : ''}`] : []),
           ...(p.restartDate ? [`**Restarts:** ${md(p.restartDate)}`] : []),
