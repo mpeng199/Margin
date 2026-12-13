@@ -45,6 +45,7 @@ If a task needs a file the other side owns, make the smallest change you can and
 |---|---|---|
 | desktop `claude/ui-redesign-apple-guidelines-1e17c4` | 590720c UI redesign: calm Today, five-place sidebar, reasons behind ⓘ · 2e68027 Shutdown: confirming the phone step moves on by itself | Merged. Typecheck clean, 283 tests pass, build OK, e2e passes. |
 | cloud | 374bfaf e2e: onboarding Continue waits for the step to change · f16263b Notes: a picked [[link]] puts the caret after it in the same render | Fixed two e2e failures, one a real bug: typing right after picking a [[link]] landed the text out of order. |
+| cloud | fe551a0 Days off school from your school calendar or dates you enter (C2) | 290 tests, e2e passes. Touches `modules/day/web/index.tsx` by one line (`settingsHide`). |
 
 ## Tasks
 
@@ -63,10 +64,11 @@ If a task needs a file the other side owns, make the smallest change you can and
 
 ### cloud
 - **C1** CI for every desktop push: merge, typecheck, tests, build, e2e, fix, update this board. *(ongoing)*
-- **C2** School holidays: an all-day "no school" event (holiday, recess, break, closed) on the calendars you
-  choose makes that day a non-school day. Its school block no longer counts against capacity, and the night
-  before isn't a school night. NYC winter recess starts Dec 24. *(next)*
-- **C3** e2e for what only render tests covered: project timeline drag and keyboard moves, Insights charts,
+- **C2** ~~School holidays~~ *done in fe551a0.* Settings → Day anchors → Days off school: pick the calendars that
+  list closures, or enter ranges. **For desktop (D6):** on the Mac, pick the real school calendar there and
+  check that the "Next 90 days" list shows winter recess (Dec 24) and nothing that isn't a day off; if a title
+  is missed or wrongly matched, note it in DESKTOP.md (title only).
+- **C3** *(next)* e2e for what only render tests covered: project timeline drag and keyboard moves, Insights charts,
   the Ask panel with a fake provider. These go in new spec files, so they don't collide with `flow.spec.ts`.
 - **C4** Design and accessibility pass on the redesign in Chromium: every screen in light and dark, narrow
   and wide, Evening mode, keyboard only. Icon-only buttons must have names, and ⓘ and ⋯ must work from the
