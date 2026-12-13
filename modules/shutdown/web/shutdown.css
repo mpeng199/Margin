@@ -13,6 +13,17 @@
 .sd-card { display: flex; flex-direction: column; gap: var(--s3); }
 .sd-card + .sd-card { margin-top: var(--s3); }
 .sd-card-title { font-size: var(--t-title3); font-weight: 600; line-height: 1.35; }
+.sd-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
+.sd-card-head .btn { flex: none; margin: -2px -8px 0 0; }
+.sd-card > .seg { align-self: flex-start; } /* a segmented control is as wide as its options, not the card */
+.sd-after { margin: var(--s3) var(--s1) 0; }
+/* Step 3: the whole row is the checkbox (one control, nothing nested in it) */
+.sd-pick { width: 100%; border: 0; background: none; text-align: left; font: inherit; color: inherit; }
+.sd-pick:not(:disabled):hover { background: var(--bg-hover); }
+.sd-pick .title > span { display: block; }
+.sd-pick:not(:disabled):hover .check { border-color: var(--accent); }
+.sd-pick[aria-checked='true'] .check { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.sd-pick:focus-visible { border-radius: 0; box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
 .sd-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .sd-controls .input { width: auto; }
 .sd-controls .input.wide { flex: 1; min-width: 220px; }
