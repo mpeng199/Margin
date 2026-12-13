@@ -8,7 +8,7 @@
  * next day; anything else reads capacity and tasks and answers in Markdown. Structured features
  * (shutdown next actions, quick capture) get valid JSON built from their own input.
  */
-import { addDays } from '../../core/time';
+import { addDays, at } from '../../core/time';
 import { CARE_TEXT, detectCrisis } from './safety';
 import { zeroUsage, type Provider, type ProviderRequest, type ProviderResult } from './types';
 
@@ -17,6 +17,8 @@ const CONTEXT = /<margin_context>\n([\s\S]*?)\n<\/margin_context>/;
 const COMMON = new Set(['move', 'task', 'tasks', 'today', 'tomorrow', 'tonight', 'week', 'next', 'please', 'from', 'with', 'into', 'that', 'this', 'what', 'should']);
 
 const json = (s: string): any => { try { return JSON.parse(s); } catch { return null; } };
+/** "Tue, Oct 27", the way Margin shows a date. */
+const day = (date: string) => at(date, '12:00').toFormat('EEE, MMM d');
 
 export function createScriptedProvider(): Provider {
   return {
@@ -49,7 +51,7 @@ export function createScriptedProvider(): Provider {
         case 'plan_day':
         case 'weekly_summary': {
           const cap = await call('get_capacity', {});
-          return done(cap ? `${cap.freeMin} min free on ${cap.date}, ${cap.loadMin} min planned. Nothing proposed.` : 'Nothing proposed.');
+          return done(cap ? `${cap.freeMin} min free on ${day(cap.date)}, ${cap.loadMin} min planned. Nothing proposed.` : 'Nothing proposed.');
         }
         default: return done('OK');
       }
@@ -66,13 +68,13 @@ async function ask(question: string, context: any, call: (name: string, input: o
     if (!task || !context.today) return 'There is no open task to move.';
     const date = addDays(context.today, 1);
     const r = await call('propose_task_changes', { changes: [{ action: 'reschedule', taskId: task.id, date }] });
-    return r?.queued ? `I queued one change: move “${task.content}” to ${date}. Nothing moves until you apply it.` : `I couldn’t queue that move. ${(r?.rejected ?? []).join(' ')}`.trim();
+    return r?.queued ? `I queued one change: move “${task.content}” to ${day(date)}. Nothing moves until you apply it.` : `I couldn’t queue that move. ${(r?.rejected ?? []).join(' ')}`.trim();
   }
   const cap = await call('get_capacity', {});
   const tasks: any[] = (await call('list_tasks', {})) ?? [];
   const first = [...tasks].sort((a, b) => String(a.priority).localeCompare(String(b.priority)) || String(a.due?.date ?? '9').localeCompare(String(b.due?.date ?? '9')))[0];
   return [
-    cap ? `**${cap.freeMin} min free** on ${cap.date}, with ${cap.loadMin} min already planned.` : 'I couldn’t read today’s capacity.',
+    cap ? `**${cap.freeMin} min free** on ${day(cap.date)}, with ${cap.loadMin} min already planned.` : 'I couldn’t read today’s capacity.',
     '',
     first ? `- Start with “${first.content}”.` : '- Nothing is open.',
     `- ${tasks.length} open ${tasks.length === 1 ? 'task' : 'tasks'} in all.`,
