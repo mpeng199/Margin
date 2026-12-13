@@ -14,6 +14,7 @@ import { now, addDays, at, weekStartOf, weekday, minutesBetween, fromISO, fmtTim
 import type { DayService, TimelineItem } from '../day/manifest';
 import type { Task, TodoistService } from '../todoist/manifest';
 import { cloneRitual, type RitualStep } from '../rituals/defaults';
+import { coverage } from './cover';
 
 // ---------------------------------------------------------------- collaborators (all optional)
 export interface PlanLike {
@@ -91,6 +92,14 @@ export type StepKind = 'dump' | 'actions' | 'must-dos' | 'tomorrow' | 'deadlines
 export interface Problem { step: StepKind; code: string; message: string; ref?: string }
 export interface Evaluation { ok: boolean; problems: Problem[]; deadlines: DeadlineRow[]; cap: number; mustDoTotal: number }
 
+/** What Shutdown Complete did, kept with the night's row (counts, plus the night's open loops). */
+export interface ShutdownSummary {
+  created: number; moved: number; carried: number; triaged: number; mustDos: number;
+  risks: { key: string; title: string; date: ISODate; reason: string }[];
+  changeSetId: string | null;
+  loops: { text: string; next: string }[];
+}
+
 export interface ShutdownState {
   date: ISODate;
   planDate: ISODate;
@@ -101,6 +110,8 @@ export interface ShutdownState {
   startedAt: string | null;
   completedAt: string | null;
   minutesAfterStop: number | null;
+  /** Set once shutdown is logged: what it did. */
+  summary: ShutdownSummary | null;
   stop: string;
   lightsOut: string;
   steps: RitualStep[];
@@ -122,7 +133,7 @@ export class FlowError extends Error {
 export interface FlowHelpers {
   settings(): { overdueLookbackDays: number };
   completedAt(date: ISODate): string | null;
-  row(date: ISODate): { started_at: string | null; completed_at: string | null; minutes_after_stop: number | null } | undefined;
+  row(date: ISODate): { started_at: string | null; completed_at: string | null; minutes_after_stop: number | null; summary?: string | null } | undefined;
 }
 
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -260,21 +271,14 @@ export function createFlow(ctx: Ctx, h: FlowHelpers) {
       if (t.decision === 'delegate' && !t.owner) problems.push({ step: 'actions', code: 'triage_owner', ref: t.taskId, message: `Say who owns “${name}”.` });
     }
 
-    const forced = p.triage.filter((t) => t.decision === 'first').map((t) => t.taskId);
-    const mustSet = new Set([...forced, ...p.mustDos]);
-    const mustDoTotal = mustSet.size + p.items.filter((i) => i.mustDo).length;
+    const cov = coverage(p);
+    const mustDoTotal = cov.must.size + p.items.filter((i) => i.mustDo).length;
     if (mustDoTotal > cap) problems.push({ step: 'must-dos', code: 'cap', message: `Pick at most ${cap} must-dos. You chose ${mustDoTotal}.` });
 
-    const carriedIds = new Set(p.carry.map((c) => c.taskId));
     const decisions = new Map(p.decisions.map((d) => [d.key, d]));
     const deadlines: DeadlineRow[] = deadlineBase(date).map((r) => {
-      let auto: DeadlineRow['auto'] = null;
-      if (r.taskId) {
-        if (mustSet.has(r.taskId)) auto = 'must-do';
-        else if (carriedIds.has(r.taskId)) auto = 'carried';
-        else if (triaged.has(r.taskId)) auto = 'triaged';
-        else if (r.homework) auto = 'homework';
-      }
+      // Answered earlier in this shutdown (carried, triaged, a must-do) or in the homework lane: not asked again.
+      const auto = cov.auto(r);
       const dec = decisions.get(r.key);
       let status: DeadlineRow['status'] = null;
       let resolved = !!auto;
@@ -308,6 +312,7 @@ export function createFlow(ctx: Ctx, h: FlowHelpers) {
       weekDate: thisWeekDate(planDate),
       now: now().toISO()!,
       startedAt: row?.started_at ?? null, completedAt: row?.completed_at ?? null, minutesAfterStop: row?.minutes_after_stop ?? null,
+      summary: row?.completed_at ? parseSummary(row.summary) : null,
       stop: a.effectiveStop.toISO()!, lightsOut: a.lightsOut.toISO()!,
       steps,
       aiEnabled: !!ai()?.enabled(),
@@ -415,7 +420,8 @@ export function createFlow(ctx: Ctx, h: FlowHelpers) {
 
     // Must-dos are exactly what was chosen: anything offered in step 3 and left unchecked is released.
     // Brain-dump items marked must-do were never offered there (they didn't exist yet), so they stay.
-    const keep = new Set([...p.mustDos, ...p.triage.filter((t) => t.decision === 'first').map((t) => t.taskId)]);
+    // A task dropped or delegated in step 2 is never kept as a must-do.
+    const keep = coverage(p).must;
     const fresh = new Set(p.items.filter((i) => i.mustDo).map((i) => i.text));
     for (const id of keep) if (td().task(id)) td().setMeta(id, { mustDoDate: planDate });
     for (const t of candidates(planDate, new Set(p.carry.map((c) => c.taskId)))) {
@@ -427,7 +433,7 @@ export function createFlow(ctx: Ctx, h: FlowHelpers) {
     const minutesAfterStop = minutesBetween(stop, t);
     const risks = ev.deadlines.filter((r) => r.status === 'risk').map((r) => ({ key: r.key, title: r.title, date: r.date, reason: r.decision?.reason ?? '' }));
     const loops = p.items.map((i) => ({ text: i.text, next: i.nextAction })); // the night's brain dump, for the journal
-    const summary = { created, moved, carried: p.carry.length, triaged: p.triage.length, mustDos: keep.size + p.items.filter((i) => i.mustDo).length, risks, changeSetId, loops };
+    const summary: ShutdownSummary = { created, moved, carried: p.carry.length, triaged: p.triage.length, mustDos: keep.size + p.items.filter((i) => i.mustDo).length, risks, changeSetId, loops };
     ctx.db.run(
       `INSERT INTO shutdowns (date, started_at, completed_at, minutes_after_stop, summary) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT(date) DO UPDATE SET started_at = COALESCE(shutdowns.started_at, excluded.started_at), completed_at = excluded.completed_at,
@@ -443,6 +449,11 @@ export function createFlow(ctx: Ctx, h: FlowHelpers) {
   return { state, evaluate, start, saveDraft, suggest, finish, planDateFor, thisWeekDate, somedayProjectId: () => td().projects().find((x) => /someday/i.test(x.name))?.id };
 }
 export type Flow = ReturnType<typeof createFlow>;
+
+function parseSummary(raw: string | null | undefined): ShutdownSummary | null {
+  if (!raw) return null;
+  try { return JSON.parse(raw) as ShutdownSummary; } catch { return null; }
+}
 
 // ---------------------------------------------------------------- suggestion parsing
 export interface Suggestion { index: number; text: string; nextAction: string; when?: Item['when']; date?: ISODate; time?: string }

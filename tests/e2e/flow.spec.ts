@@ -92,14 +92,17 @@ test('onboarding → daily loop → evening → morning → weekly review → pr
   await page.getByLabel('Open loops, one per line').fill('Ask Dr. Lim about the poster template');
   for (let step = 0; step < 8; step++) {
     if (await page.getByRole('button', { name: 'Shutdown Complete' }).isVisible()) break;
-    for (const b of await page.getByRole('button', { name: 'Covered' }).all()) await b.click();
+    for (const b of await page.getByRole('button', { name: 'Covered', exact: true }).all()) await b.click();
     for (const f of await page.getByLabel(/^Next action for /).all()) if (!(await f.inputValue())) await f.fill('Open the doc and write one sentence');
     const phone = page.getByRole('button', { name: 'Confirm Phone Is Going Out' });
     if (await phone.isVisible()) { await phone.click(); await page.waitForTimeout(250); continue; } // confirming moves on
-    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Continue' }).click(); // also "Continue Without Must-Dos"
     await page.waitForTimeout(250);
   }
   await page.getByRole('button', { name: 'Shutdown Complete' }).click();
+  // "Shutdown complete" only once the server has logged it, then Done goes to Evening mode
+  await expect(page.getByRole('heading', { name: 'Shutdown complete' })).toBeVisible();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
 
   // Evening mode: capture lands in tomorrow's inbox
   await expect(page.getByText(/until lights-out/)).toBeVisible();

@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { defineModule, type Ctx } from '../../src/core/types';
 import { uid } from '../../src/core/db';
 import { now } from '../../src/core/time';
-import { DEFAULT_RITUALS, RITUAL_IDS, cloneRitual, type Ritual, type RitualId, type RitualStep } from './defaults';
+import { DEFAULT_RITUALS, RETIRED_LABELS, RITUAL_IDS, cloneRitual, type Ritual, type RitualId, type RitualStep } from './defaults';
 
 export type { Ritual, RitualId, RitualStep } from './defaults';
 
@@ -30,9 +30,10 @@ export function createRitualsService(ctx: Ctx) {
   /** Core flags and the default why/source always come from the defaults, whatever was stored. */
   function normalize(id: RitualId, steps: RitualStep[]): RitualStep[] {
     const defaults = new Map(DEFAULT_RITUALS[id].steps.map((s) => [s.id, s]));
+    const retired = RETIRED_LABELS[id] ?? {};
     return steps.map((s) => {
       const d = defaults.get(s.id);
-      const out: RitualStep = { id: s.id, label: s.label };
+      const out: RitualStep = { id: s.id, label: d && retired[s.id]?.includes(s.label) ? d.label : s.label };
       const why = s.why ?? d?.why;
       const source = s.source ?? d?.source;
       if (why) out.why = why;

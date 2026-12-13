@@ -15,7 +15,7 @@ describe('rituals module', () => {
       'Glance at tomorrow’s calendar',
       'Confirm every deadline in the next 72 hours is covered',
       'Phone goes out of the bedroom',
-      'Shutdown complete',
+      'Log the shutdown',
     ]);
     expect(r.get('weekly-review').steps).toHaveLength(9);
     expect(r.get('morning').steps.map((s) => s.id)).toEqual(['checkin', 'daylight', 'today']);
@@ -51,6 +51,19 @@ describe('rituals module', () => {
     expect(r.get('shutdown').steps).toHaveLength(1);
     expect(r.isCustomised('shutdown')).toBe(true);
     expect(r.isCustomised('morning')).toBe(false);
+  });
+
+  it('moves a stored old default label to the new one, and keeps labels the person wrote', async () => {
+    const app = await boot();
+    const r = app.ctx.service<RitualsService>('rituals');
+    const steps = r.get('shutdown').steps;
+    // Saved before the last step was renamed: every label is stored, the old default included.
+    const old = steps.map((s) => (s.id === 'complete' ? { ...s, label: 'Shutdown complete' } : s));
+    app.ctx.db.run('INSERT INTO rituals (id, steps, updated_at) VALUES (?, ?, ?)', 'shutdown', JSON.stringify(old), '2026-10-01T12:00:00.000-04:00');
+    expect(r.get('shutdown').steps.at(-1)!.label).toBe('Log the shutdown');
+    // The person's own name for the step stays, and so does an old default on a step they added.
+    r.save('shutdown', [...steps.map((s) => (s.id === 'complete' ? { ...s, label: 'Lights down' } : s)), { label: 'Shutdown complete' }]);
+    expect(r.get('shutdown').steps.map((s) => s.label).slice(-2)).toEqual(['Lights down', 'Shutdown complete']);
   });
 
   it('rejects empty rituals and blank labels, and resets to the defaults', async () => {

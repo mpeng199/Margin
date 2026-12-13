@@ -32,7 +32,8 @@ export const DEFAULT_RITUALS: Record<RitualId, Ritual> = {
       step('tomorrow', 'Glance at tomorrow’s calendar', 'Knowing what tomorrow holds leaves nothing running in the background tonight.', 'Leroy 2009'),
       step('deadlines', 'Confirm every deadline in the next 72 hours is covered', 'A deadline with no plan is an open loop. Cover it, move it, or accept the risk on purpose.', 'Masicampo & Baumeister 2011'),
       step('phone', 'Phone goes out of the bedroom', 'Devices in the bedroom are linked to shorter, worse sleep in teens.', 'Carter 2016'),
-      step('complete', 'Shutdown complete', 'Mentally detaching from work after hours has the strongest link to lower fatigue.', 'Bennett 2018'),
+      // Named for what the step does. "Shutdown complete" read as done before anything was logged.
+      step('complete', 'Log the shutdown', 'Mentally detaching from work after hours has the strongest link to lower fatigue.', 'Bennett 2018'),
     ],
   },
   'weekly-review': {
@@ -62,3 +63,12 @@ export const DEFAULT_RITUALS: Record<RitualId, Ritual> = {
 };
 
 export const cloneRitual = (id: RitualId): Ritual => structuredClone(DEFAULT_RITUALS[id]);
+
+/**
+ * Default labels that were later renamed, by ritual and step id. A stored ritual (saved whenever any step
+ * is edited) keeps every label it had; one still showing an old default follows the new default, while a
+ * label the person wrote is left alone.
+ */
+export const RETIRED_LABELS: Partial<Record<RitualId, Record<string, string[]>>> = {
+  shutdown: { complete: ['Shutdown complete'] },
+};
