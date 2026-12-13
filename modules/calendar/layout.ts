@@ -86,6 +86,15 @@ export function layoutDay<T extends LayoutItem>(date: ISODate, items: T[], stopI
   return { date, allDay, placed, before, stopMin: stopMin !== null && stopMin >= GRID_START_MIN && stopMin < GRID_END_MIN ? stopMin : null };
 }
 
+/**
+ * Which week columns print "Stop 9" under their stop line, given each column's stop minute (null: no line).
+ * The first line is labeled, then only a day whose stop differs from the day before, so a label holds until
+ * the next one. Every column still draws its line.
+ */
+export function stopLabels(stopMins: (number | null)[]): boolean[] {
+  return stopMins.map((m, i) => m !== null && m !== (i > 0 ? stopMins[i - 1] : null));
+}
+
 /** The 7 dates of the week containing `date` (weekStart: 7 = Sunday, 1 = Monday). */
 export function weekDates(date: ISODate, weekStart = 7): ISODate[] {
   const ws = weekStartOf(date, weekStart);

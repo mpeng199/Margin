@@ -297,6 +297,25 @@ describe('insights summary (glue over optional modules)', () => {
     for (const bad of ['0', '27', 'abc', '2.5', '-1']) expect((await app.req('GET', `/api/insights/summary?weeks=${bad}`)).status).toBe(400);
   });
 
+  it('waits for 3 check-ins, counted over all time, and never when the check-in is off', async () => {
+    const app = await testApp({ at: NOW, only: ['day', 'insights', 'checkin'] });
+    const needed = async (weeks: number) => (await app.req('GET', `/api/insights/summary?weeks=${weeks}`)).json.checkinsNeeded;
+    const checkIn = (date: string) => app.ctx.service<any>('checkin').submit({ date, bedtime: '22:30', wakeTime: '06:30', energy: 6 });
+    expect(await needed(8)).toBe(3);
+    checkIn('2026-08-03'); // older than any range on the screen
+    expect(await needed(8)).toBe(2);
+    checkIn('2026-10-25');
+    expect(await needed(8)).toBe(1);
+    checkIn('2026-10-26');
+    expect(await needed(8)).toBe(0);
+    expect(await needed(1)).toBe(0); // this week holds 2 of the 3; the third still counts
+    checkIn('2026-10-26'); // a second save of the same morning is still one check-in
+    expect(await needed(1)).toBe(0);
+
+    const off = await boot(); // day and insights only
+    expect((await off.req('GET', '/api/insights/summary')).json.checkinsNeeded).toBe(0);
+  });
+
   it('runs against real modules when they are on (checkin, review, shutdown, plan, habits)', async () => {
     const app = await testApp({ at: NOW, only: ['day', 'insights', 'checkin', 'review', 'shutdown', 'plan', 'habits', 'projects', 'rituals', 'phases', 'rules', 'offday'] });
     const r = await app.req('GET', '/api/insights/summary?weeks=4');
@@ -326,7 +345,7 @@ describe('get_metrics (Claude tool)', () => {
     expect(off.energy).toBeUndefined();
     expect(off.withheld).toEqual(['sleep', 'energy']);
     expect(off.habits.avg14).toBe(75);
-    expect(JSON.stringify(off)).not.toMatch(/dread|wakeMin/);
+    expect(JSON.stringify(off)).not.toMatch(/dread|wakeMin|checkinsNeeded/);
 
     app.ctx.settings.set('ai', { shareWellbeing: true });
     const on = (await tool.run(ctx, {})) as any;

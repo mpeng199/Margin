@@ -7,6 +7,8 @@ import { DateTime } from 'luxon';
 import { addDays, fmtDuration, fromISO, weekStartOf, weekday, type ISODate } from '../../src/core/time';
 
 export const SLEEP_TARGET_MIN: [number, number] = [480, 600];
+/** Below this many morning check-ins (all time, not just the range shown) Insights is one card that asks for them. */
+export const MIN_CHECKINS = 3;
 /** AASM-style guideline from the spec: weekend wake no more than 1.5 h later than weekdays. */
 export const WAKE_DRIFT_GUIDE_MIN = 90;
 

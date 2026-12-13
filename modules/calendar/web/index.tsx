@@ -8,7 +8,7 @@ import { useNow, useSettings, isTyping } from '@web/lib/hooks';
 import { Button, IconButton, Segmented, Sheet, Tag, Toggle, Banner, Group, Item, Why, InfoTip, CapacityBar } from '@web/ui';
 import { dt, fmtTime, fmtTimeShort, fmtDur, todayISO, ZONE } from '@web/lib/format';
 import { addDays, weekStartOf, type ISODate } from '../../../src/core/time';
-import { GRID_START_MIN, layoutDay, monthGrid, shiftMonth, weekDates, yPx } from '../layout';
+import { GRID_START_MIN, layoutDay, monthGrid, shiftMonth, stopLabels, weekDates, yPx } from '../layout';
 import type { CalItem, RangeDay, RangeResult } from '../manifest';
 import './calendar.css';
 
@@ -133,6 +133,7 @@ function WeekView({ days, sources, today, onPick }: { days: RangeDay[]; sources:
   const nowMin = nowDt.hour * 60 + nowDt.minute;
   const scroller = useRef<HTMLDivElement>(null);
   const layouts = useMemo(() => days.map((day) => layoutDay(day.date, day.items, day.anchors.effectiveStop)), [days]);
+  const labeled = stopLabels(layouts.map((l) => l.stopMin));
   const first = days[0]?.date;
   useEffect(() => {
     // Open near the morning, or an hour before now when this week contains today.
@@ -187,7 +188,9 @@ function WeekView({ days, sources, today, onPick }: { days: RangeDay[]; sources:
                 <>
                   <div className="cal-dusk" style={{ top: yPx(l.stopMin, HOUR_PX) }} aria-hidden="true" />
                   <div className="cal-stop" style={{ top: yPx(l.stopMin, HOUR_PX) }} title={`Hard stop ${fmtTime(stopIso)}`}>
-                    <span className="cal-stop-label tiny num">Stop {fmtTimeShort(stopIso)}</span>
+                    {/* One visible label per run of equal stops; screen readers hear every day's. */}
+                    {labeled[di] && <span className="cal-stop-label tiny num" aria-hidden="true">Stop {fmtTimeShort(stopIso)}</span>}
+                    <span className="sr-only">Hard stop {fmtTime(stopIso)}</span>
                   </div>
                 </>
               )}

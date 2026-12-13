@@ -20,9 +20,18 @@
 .ins-card:has(.ins-empty) .ins-summary { margin-bottom: 2px; }
 .ins-card:has(.ins-empty) :is(.ins-legend, .ins-note, .ins-table) { display: none; }
 
+/* Fewer than 3 check-ins: one card and one button (FirstCheckins) instead of nine empty charts. */
+.ins-start-title { color: var(--ink); }
+.ins-start-more { margin-top: var(--s1); }
+.ins-start-msg:focus { outline: none; } /* focused only to read the new count after a check-in */
+.ins-start-step > .step { display: none; } /* Today's tile, pressed by the Check In button; its sheet still opens */
+
+/* Two rules with their sources behind one ⓘ. */
+.ins-why + .ins-why { margin-top: var(--s2); }
+
 .ins-plot { position: relative; width: 100%; }
 .ins-plot svg { display: block; overflow: visible; }
-.ins-plot svg:focus-visible, .ins-plot [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ins-plot [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .ins-axis { font-size: 10px; fill: var(--ink-2); }
 .ins-label { font-size: 11px; fill: var(--ink); }
 .ins-rowlabel { font-size: 11px; fill: var(--ink); }

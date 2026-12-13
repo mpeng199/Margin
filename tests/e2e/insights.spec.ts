@@ -1,11 +1,26 @@
 /**
- * Insights in the browser: two weeks of check-ins, one night across Nov 1 2026 (clocks fall back an hour),
- * then the range switch, chart tooltips by focus and keyboard, and the tables behind the charts.
+ * Insights in the browser: one card until there are 3 check-ins; then two weeks of check-ins, one night across
+ * Nov 1 2026 (clocks fall back an hour), the range switch, chart tooltips by focus and keyboard, and the tables
+ * behind the charts.
  */
 import { test, expect, type Page } from '@playwright/test';
 import { post, ready } from './setup';
 
 const card = (page: Page, title: string) => page.locator('.ins-card', { has: page.getByRole('heading', { name: title, exact: true }) });
+
+test('fewer than 3 check-ins: one card whose Check In opens the morning check-in', async ({ page }) => {
+  await ready(page, '2026-10-27T07:30:00-04:00'); // before the check-ins of the next test, so either can run first
+  await page.goto('/insights');
+  await expect(page.getByRole('heading', { name: 'Progress appears after 3 check-ins.' })).toBeVisible();
+  await expect(page.locator('.ins-card')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Check In', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Morning check-in' });
+  await sheet.getByRole('group', { name: 'Energy, 0 to 10' }).getByRole('button', { name: '7', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Save Check-in' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByText('2 more to go. The next one is tomorrow morning.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Check In', exact: true })).toHaveCount(0);
+});
 
 test('charts read the check-ins, including the night the clocks went back', async ({ page }) => {
   await ready(page, '2026-11-09T19:00:00-05:00');
@@ -23,13 +38,19 @@ test('charts read the check-ins, including the night the clocks went back', asyn
 
   // Sleep: the night into Sun, Nov 1 was 10h 30m of elapsed time (9h 30m on the clock, plus the repeated hour).
   const sleep = card(page, 'Sleep duration');
-  await expect(sleep.getByRole('img', { name: 'Hours of sleep each night, with the 8 to 10 hour target shaded' })).toBeVisible();
+  // A named group of named days, one tab stop; arrow keys move between days.
+  const bars = sleep.getByRole('group', { name: 'Hours of sleep each night, with the 8 to 10 hour target shaded' });
+  await expect(bars).toBeVisible();
+  await expect(bars.locator('[tabindex="0"]')).toHaveCount(1);
   await sleep.locator('[aria-label="Sun, Nov 1: Sleep 10h 30m"]').focus();
   const tip = sleep.getByRole('tooltip');
   await expect(tip).toContainText('Sun, Nov 1');
   await expect(tip).toContainText('10h 30m');
-  await sleep.locator('[aria-label="Mon, Nov 2: Sleep 8h"]').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(bars.getByRole('img', { name: 'Mon, Nov 2: Sleep 8h' })).toBeFocused();
   await expect(tip).toContainText('Mon, Nov 2');
+  await page.keyboard.press('ArrowLeft');
+  await expect(tip).toContainText('Sun, Nov 1');
 
   await sleep.getByText('View as table').click();
   await expect(sleep.getByRole('row', { name: 'Sun, Nov 1 10h 30m' })).toBeVisible();
@@ -44,8 +65,8 @@ test('charts read the check-ins, including the night the clocks went back', asyn
 
   // Energy: focus shows the latest morning; arrow keys step through the days; Escape hides the tooltip.
   const energy = card(page, 'Energy each morning');
-  const chart = energy.getByRole('img', { name: 'Energy rating from the morning check-in, 0 to 10' });
-  await chart.focus();
+  const chart = energy.getByRole('group', { name: 'Energy rating from the morning check-in, 0 to 10' });
+  await chart.locator('[tabindex="0"]').focus();
   const etip = energy.getByRole('tooltip');
   await expect(etip).toContainText('Mon, Nov 9');
   await expect(etip.getByText('6', { exact: true })).toBeVisible(); // Nov 9 is the 13th check-in: energy 6

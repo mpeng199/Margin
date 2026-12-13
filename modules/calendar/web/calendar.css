@@ -41,7 +41,8 @@
 /* The signature: daylight until the stop, dusk after it. */
 .cal-dusk { position: absolute; left: 0; right: 0; bottom: 0; background: var(--dusk-soft); pointer-events: none; }
 .cal-stop { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px solid var(--dusk); z-index: 1; pointer-events: none; }
-.cal-stop-label { position: absolute; right: 4px; top: 2px; color: var(--dusk); font-weight: 600; white-space: nowrap; }
+/* Labeled where the line starts or changes (stopLabels in ../layout.ts), not in every column. */
+.cal-stop-label { position: absolute; left: 5px; top: 2px; color: var(--dusk); font-weight: 600; white-space: nowrap; }
 .cal-now { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px solid var(--accent); z-index: 3; pointer-events: none; }
 .cal-now::before { content: ''; position: absolute; left: -4px; top: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 
