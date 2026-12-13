@@ -62,7 +62,7 @@ function RitualEditor({ ritual, ask }: { ritual: Row; ask: (c: Confirm) => void 
             <div className="rt-btns">
               <IconButton icon="ChevronUp" label={`Move “${s.label}” up`} disabled={i === 0} onClick={() => move(i, -1)} />
               <IconButton icon="ChevronDown" label={`Move “${s.label}” down`} disabled={i === steps.length - 1} onClick={() => move(i, 1)} />
-              <IconButton icon="Trash2" label={`Remove “${s.label}”`} disabled={steps.length === 1} onClick={() => remove(i)} />
+              <IconButton icon="Trash" label={`Remove “${s.label}”`} disabled={steps.length === 1} onClick={() => remove(i)} />
             </div>
           </Item>
         ))}

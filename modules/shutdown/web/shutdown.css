@@ -23,7 +23,6 @@
 .sd-pick .title > span { display: block; }
 .sd-pick:not(:disabled):hover .check { border-color: var(--accent); }
 .sd-pick[aria-checked='true'] .check { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.sd-pick:focus-visible { border-radius: 0; box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
 .sd-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .sd-controls .input { width: auto; }
 .sd-controls .input.wide { flex: 1; min-width: 220px; }

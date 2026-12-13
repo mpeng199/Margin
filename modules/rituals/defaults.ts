@@ -44,7 +44,7 @@ export const DEFAULT_RITUALS: Record<RitualId, Ritual> = {
       step('triage', 'Triage the carry-over list', 'A task that keeps rolling over needs a decision, not another day.', 'Masicampo & Baumeister 2011'),
       step('priorities', 'Set 3 priorities for the week', 'Naming what, when and where makes follow-through likelier.', 'Gollwitzer & Sheeran 2006'),
       step('wip', 'Check the WIP limit and project statuses', 'Changing workload and schedules beat individual coping techniques.', 'Panagioti 2017'),
-      step('owners', 'Do the owner check-ins', 'Delegating a function only lowers your load if the check-in actually happens.', 'Panagioti 2017'),
+      step('owners', 'Do the owner check-ins', 'Delegating a responsibility only lowers your load if the check-in actually happens.', 'Panagioti 2017'),
       step('deadlines', 'Review deadlines for the next 3 weeks', 'Looking ahead keeps the urgent from crowding out the important.', 'Zhu, Yang & Hsee 2018'),
       step('rules', 'Apply rule outcomes', 'Rules you set while rested decide for you when you are tired.', 'Gollwitzer & Sheeran 2006'),
       step('proposed', 'Decide on Proposed commitments', 'A new yes starts as Proposed and activates only if something of equal size goes.', 'Panagioti 2017'),
