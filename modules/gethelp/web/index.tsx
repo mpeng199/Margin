@@ -90,7 +90,7 @@ function HelpPage() {
   const c = data?.contact ?? null;
   const reason = data?.open && data.reason && data.reason !== 'requested' ? reasonLabel(data.reason) : null;
   return (
-    <Page title="Get help" width="narrow">
+    <Page title="Get Help" width="narrow">
       <div className="gh-hero">
         <Icon name="LifeBuoy" size={22} className="gh-icon" />
         <h2>If things feel heavy, you don’t have to sort it out alone.</h2>

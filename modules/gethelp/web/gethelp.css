@@ -1,6 +1,6 @@
 /* gethelp — the one place red is used. Calm, large targets, plain words. */
 a.btn { text-decoration: none; }
-.btn.primary.gh-red { background: var(--red); color: #fff; }
+.btn.primary.gh-red { background: var(--red-fill); color: #fff; }
 .gh-hero {
   background: var(--red-soft);
   box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--red) 30%, transparent);

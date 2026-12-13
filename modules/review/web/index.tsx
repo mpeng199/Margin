@@ -235,7 +235,7 @@ function ScorePanel({ ctl: { c, cur, L, update } }: { ctl: Ctl }) {
         <Group>
           <Slider label="Energy" hint="How much was in the tank this week?" value={L.scores.energy} last={prev?.energy} ends={['Empty', 'Full']} onChange={set('energy')} />
           <Slider label="Dread or cynicism" hint="How much did school and obligations weigh on you?" value={L.scores.dread} last={prev?.dread} ends={['None', 'Constant']} onChange={set('dread')}
-            extra={<p className="rv-note"><Why source="Bianchi 2021">Burnout overlaps heavily with depression.</Why> If this stays high week after week, <Link href="/help">Get help</Link> has people to talk to.</p>} />
+            extra={<p className="rv-note"><Why source="Bianchi 2021">Burnout overlaps heavily with depression.</Why> If this stays high week after week, <Link href="/help">Get Help</Link> has people to talk to.</p>} />
           <Slider label="I’m effective" hint="How much did your work this week feel like it counted?" value={L.scores.effective} last={prev?.effective} ends={['Not at all', 'Very']} onChange={set('effective')} />
         </Group>
       </Section>

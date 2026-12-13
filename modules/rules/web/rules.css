@@ -8,4 +8,4 @@
 .rules-params .input, .rules-params .select, .rules-params .textarea { width: 100%; }
 .rules-block > h3 { margin: var(--s4) 0 var(--s2); font-size: var(--t-callout); font-weight: 600; color: var(--ink-2); }
 .rules-name { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
-.rules-off .title { color: var(--ink-3); }
+.rules-off .title { color: var(--ink-2); }

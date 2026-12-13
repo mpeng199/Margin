@@ -1,5 +1,5 @@
 /* offday — prefix od- */
-.od-suggest .title { color: var(--ink-3); }
+.od-suggest .title { color: var(--ink-2); }
 .od-suggest .btn { opacity: 0.85; }
 .od-add { display: flex; gap: var(--s2); margin-top: var(--s3); }
 .od-note { margin-top: var(--s3); }
