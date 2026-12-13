@@ -31,7 +31,7 @@ function Leisure({ items }: { items: LeisureItem[] }) {
   const capture = useCapture();
   const close = () => { setAsking(null); setRefused(false); };
   return (
-    <Section title="Leisure" why="Things you’d do even if they produced nothing.">
+    <Section title="Leisure" footer="Things you’d do even if they produced nothing.">
       <Group>
         {items.map((i) => (
           <Item key={i.id}>
@@ -81,7 +81,7 @@ function CaptureBox() {
   const [text, setText] = useState('');
   const capture = useCapture();
   return (
-    <Section title="Capture" why="Captured items wait for your next work day.">
+    <Section title="Capture" meta="Waits for your next work day">
       <form className="od-add" style={{ marginTop: 0 }} onSubmit={(e) => {
         e.preventDefault();
         if (!text.trim()) { focusField(e.currentTarget); return; }

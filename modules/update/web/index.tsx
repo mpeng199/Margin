@@ -44,8 +44,9 @@ function UpdateBanner() {
   return (
     <Banner icon="ArrowDownToLine"
       action={<div className="row"><Button onClick={() => api.post('/api/update/dismiss').then(() => queryClient.invalidateQueries())}>Later</Button><Button variant="primary" disabled={!s.canApply} onClick={applyUpdate}>Update and Restart</Button></div>}
-      why={s.blockedReason ?? undefined}>
+>
       <strong>A new version of Margin is ready.</strong> {s.behind === 1 ? '1 change' : `${s.behind} changes`} since yours.
+      {s.blockedReason && <div className="small">{s.blockedReason}</div>}
       <Changes s={s} />
     </Banner>
   );
@@ -62,7 +63,7 @@ function UpdatesPanel() {
   };
   if (!s) return null;
   return (
-    <Section title="Updates" why="New versions come from the Margin repository on GitHub. Nothing installs until you choose to."
+    <Section title="Updates" footer="New versions come from the Margin repository on GitHub. Nothing installs until you choose to."
       end={<Button onClick={check} disabled={busy(s)}>Check Now</Button>}>
       <Group>
         <Item>

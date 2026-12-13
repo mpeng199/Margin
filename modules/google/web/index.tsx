@@ -55,13 +55,14 @@ export function GoogleAccount({ compact }: { compact?: boolean }) {
     void queryClient.invalidateQueries();
   };
   return (
-    <Section title="Google Calendar" why="Margin reads all your calendars and writes only to calendars it creates."
+    <Section title="Google Calendar" footer="Margin reads all your calendars and writes only to calendars it creates."
       end={s.needsReconnect ? <Tag tone="amber">Reconnect needed</Tag> : live ? <Tag tone="green">Connected</Tag> : <Tag>Mock data</Tag>}>
       {s.needsReconnect && (
         <div style={{ marginBottom: 8 }}>
           <Banner tone="amber" icon="RefreshCw" action={<Button variant="primary" onClick={() => connectGoogle(s.canWriteOwned)}>Reconnect</Button>}
-            why="Google expires sign-ins after 7 days while an app is in Testing. Publishing it (README step 2.8) stops this.">
+>
             <strong>Google sign-in expired.</strong> Calendars stopped syncing.
+            <div className="small">Google ends sign-ins after 7 days while the app is in Testing. Publishing it (README step 2.8) stops this.</div>
           </Banner>
         </div>
       )}

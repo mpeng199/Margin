@@ -257,7 +257,7 @@ function HabitsPage() {
       )}
 
       {o.automatic.length > 0 && (
-        <Section title="Graduated" why="Held the bar for two weeks, so they no longer need a daily tap.">
+        <Section title="Graduated" footer="Held the bar for two weeks, so they no longer need a daily tap.">
           <Group>
             {o.automatic.map((h) => (
               <Item key={h.id}>

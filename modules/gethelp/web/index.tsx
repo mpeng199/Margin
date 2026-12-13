@@ -139,7 +139,7 @@ function HelpPage() {
         {reason && <p className="tiny faint">Why this is open today: {reason}</p>}
       </div>
 
-      {data && <Section title="Someone you trust" why="Telling one person is often the hardest part, and the most useful.">
+      {data && <Section title="Someone you trust" footer="Telling one person is often the hardest part, and the most useful.">
         <Group>
           {c ? (
             <Item>
@@ -159,7 +159,7 @@ function HelpPage() {
 
       <Workload />
 
-      <Section title="Signs it’s worth telling someone" why="Answering is optional, and your answers stay on this Mac.">
+      <Section title="Signs it’s worth telling someone" footer="Answering is optional, and your answers stay on this Mac.">
         <RedFlagCheck />
       </Section>
 

@@ -574,7 +574,7 @@ function ProposedPanel({ ctl: { c, cur, refresh } }: { ctl: Ctl }) {
   return (
     <>
       {gate && <Banner tone="amber" icon="Lock" why="A new commitment waits until the load has come down (Panagioti 2017).">{gate}</Banner>}
-      <Section title="Proposed commitments" why={<Why>Yes needs a no</Why>}>
+      <Section title="Proposed commitments" meta="Yes needs a no">
         <Group>
           {p.proposed.length
             ? p.proposed.map((x) => <ProposedRow key={x.id} p={x} tradeOffs={p.tradeOffs} locked={!!gate} left={cur.draft.decisions.proposed[x.id]?.action === 'later'} refresh={refresh} />)

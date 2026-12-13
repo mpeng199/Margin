@@ -443,7 +443,7 @@ function Connections({ note }: { note: Note }) {
   return (
     <div className="brain-connections">
       {note.backlinks.length > 0 && (
-        <Section title="Linked from" why={`${note.backlinks.length} note${note.backlinks.length === 1 ? '' : 's'}`}>
+        <Section title="Linked from" meta={`${note.backlinks.length} note${note.backlinks.length === 1 ? '' : 's'}`}>
           <Group>
             {note.backlinks.map((b) => (
               <Item key={b.id} onClick={() => navigate(`/brain/${b.id}`)}>
@@ -456,7 +456,7 @@ function Connections({ note }: { note: Note }) {
         </Section>
       )}
       {missing.length > 0 && (
-        <Section title="Not written yet" why="Links to notes that don’t exist yet">
+        <Section title="Not written yet" footer="Links to notes that don’t exist yet.">
           <Group>
             {missing.map((l) => (
               <Item key={l.title}>
