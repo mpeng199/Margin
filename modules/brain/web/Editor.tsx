@@ -30,12 +30,19 @@ export function Editor({ value, onChange, titles, onDone, autoFocus }: {
   const ref = useRef<HTMLTextAreaElement>(null);
   const [menu, setMenu] = useState<{ query: string; start: number; top: number; left: number } | null>(null);
   const [active, setActive] = useState(0);
+  // Where the caret goes once a picked link is in the text. Applied in the same commit as the new value
+  // (not a frame later), so a key typed right after Return can't land before a stale caret position.
+  const caretAfter = useRef<number | null>(null);
 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     el.style.height = 'auto';
     el.style.height = `${el.scrollHeight + 2}px`;
+    if (caretAfter.current !== null) {
+      el.setSelectionRange(caretAfter.current, caretAfter.current);
+      caretAfter.current = null;
+    }
   }, [value]);
   useLayoutEffect(() => { // on mount only: a later prop change must not steal focus from another field
     if (!autoFocus || !ref.current) return;
@@ -65,9 +72,10 @@ export function Editor({ value, onChange, titles, onDone, autoFocus }: {
     const after = el.value.slice(end);
     const next = `${el.value.slice(0, menu.start)}${title}]]${after.startsWith(']]') ? after.slice(2) : after}`;
     const pos = menu.start + title.length + 2;
-    onChange(next);
+    el.focus();
+    if (next === el.value) el.setSelectionRange(pos, pos);
+    else { caretAfter.current = pos; onChange(next); }
     setMenu(null);
-    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(pos, pos); });
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
