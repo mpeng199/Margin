@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useLocation } from 'wouter';
 import { DateTime } from 'luxon';
 import { defineWebModule } from '@web/lib/module';
@@ -114,8 +114,11 @@ function LogSheet({ open, onClose, date }: { open: boolean; onClose: () => void;
 
 function RhrRow({ o }: { o: Overview }) {
   const [v, setV] = useState('');
+  const id = useId();
   const save = useAction<{ bpm: number }>('put', '/api/training/rhr', () => setV(''));
   const bpm = Number(v);
+  // Never a pale button: with no reading typed, Save puts the cursor in the field.
+  const submit = () => { if (!bpm) { document.getElementById(id)?.focus(); return; } if (!save.isPending) save.mutate({ bpm }); };
   return (
     <Section title="Resting heart rate" why={`One reading a week, taken on waking. Up 5 or more over the 4-week average is a warning sign (${SOURCE}).`}>
       <Group>
@@ -125,9 +128,9 @@ function RhrRow({ o }: { o: Overview }) {
             <div className="sub">{o.rhr.thisWeek ? `${o.rhr.thisWeek} bpm` : 'Not logged yet'}{o.rhr.avg ? ` · 4-week average ${o.rhr.avg}` : ''}</div>
           </div>
           <div className="training-rhr">
-            <Input type="number" aria-label="Resting heart rate in beats per minute" min={25} max={140} placeholder="bpm" value={v} onChange={(e) => setV(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && bpm) save.mutate({ bpm }); }} />
-            <Button disabled={!bpm || save.isPending} onClick={() => save.mutate({ bpm })}>Save</Button>
+            <Input id={id} type="number" aria-label="Resting heart rate in beats per minute" min={25} max={140} placeholder="bpm" value={v} onChange={(e) => setV(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') submit(); }} />
+            <Button onClick={submit}>Save</Button>
           </div>
         </Item>
         {o.rhr.weeks.length > 1 && (

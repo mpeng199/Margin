@@ -10,7 +10,7 @@ import { DateTime } from 'luxon';
 import { defineModule, type Ctx } from '../../src/core/types';
 import { j } from '../../src/core/db';
 import { kvGet, kvSet } from '../../src/core/kv';
-import { now, getZone, today, type ISODate } from '../../src/core/time';
+import { now, getZone, today, at, type ISODate } from '../../src/core/time';
 import { TodoistClient, cmd, rescheduleDue, uiPriority, apiPriority, type TdItem, type SyncResponse, type Command } from '../../src/integrations/todoist/client';
 import { createMockTodoist } from '../../src/integrations/todoist/mock';
 
@@ -473,12 +473,14 @@ export default defineModule({
         })) }),
         run: (ctx, i) => {
           const td = ctx.service<TodoistService>('todoist');
+          // Titles read like the rest of the app ("Tue, Oct 27"); anything that isn't a plain date is kept as written.
+          const day = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? at(d, '12:00').toFormat('EEE, MMM d') : d);
           return i.changes.map((ch: any) => {
             const t = ch.taskId ? td.task(ch.taskId) : null;
             const name = t ? `“${t.content}”` : `“${ch.content ?? ''}”`;
             switch (ch.action) {
-              case 'reschedule': return { kind: 'todoist.task.reschedule', title: `Move ${name} to ${ch.date}`, payload: { taskId: ch.taskId, date: ch.date }, before: { date: t?.due?.date ?? null } };
-              case 'add': return { kind: 'todoist.task.add', title: `Add ${name}${ch.date ? ` for ${ch.date}` : ''}`, payload: { content: ch.content, dueString: ch.date } };
+              case 'reschedule': return { kind: 'todoist.task.reschedule', title: `Move ${name} to ${day(ch.date)}`, payload: { taskId: ch.taskId, date: ch.date }, before: { date: t?.due?.date ?? null } };
+              case 'add': return { kind: 'todoist.task.add', title: `Add ${name}${ch.date ? ` for ${day(ch.date)}` : ''}`, payload: { content: ch.content, dueString: ch.date } };
               case 'drop': return { kind: 'todoist.task.drop', title: `Drop ${name}`, payload: { taskId: ch.taskId, reason: ch.reason ?? '' } };
               case 'estimate': return { kind: 'todoist.task.estimate', title: `Estimate ${name} at ${ch.minutes} min`, payload: { taskId: ch.taskId, minutes: ch.minutes }, before: { minutes: t?.estimateMin ?? null } };
               case 'next_action': return { kind: 'task.meta', title: `Next action for ${name}: ${ch.nextAction}`, payload: { taskId: ch.taskId, patch: { nextAction: ch.nextAction } }, before: { nextAction: t?.meta.nextAction ?? null } };

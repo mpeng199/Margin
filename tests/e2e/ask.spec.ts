@@ -31,7 +31,7 @@ test('Ask reads, proposes changes for review, and answers a crisis with care', a
   await expect(page.getByText('Claude proposed changes. Nothing is applied until you review them.')).toBeVisible();
   await page.getByRole('button', { name: 'Review Changes' }).click();
   await expect(page).toHaveURL(/\/changes\//);
-  await expect(page.getByText('Move “Read APUSH ch. 12 and outline” to 2026-10-27', { exact: true })).toBeVisible();
+  await expect(page.getByText('Move “Read APUSH ch. 12 and outline” to Tue, Oct 27', { exact: true })).toBeVisible();
   const pending = await (await page.request.get('/api/changesets?status=pending')).json();
   expect(pending.some((s: any) => s.source === 'claude' && s.title === 'From Ask: Move the APUSH reading to tomorrow')).toBe(true);
 
