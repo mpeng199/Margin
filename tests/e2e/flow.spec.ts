@@ -73,7 +73,7 @@ test('onboarding → daily loop → evening → morning → weekly review → pr
 
   // ---------------- Focus block
   await page.goto('/focus');
-  await page.getByRole('button', { name: /Start/ }).first().click();
+  await page.getByRole('button', { name: /^Start/ }).first().click(); // not the ⓘ "About Start a block"
   await expect(page.getByText(/Ends at/)).toBeVisible();
   await clock(page, new Date((await serverNow(page)) + 51 * 60_000).toISOString());
   await page.reload();
