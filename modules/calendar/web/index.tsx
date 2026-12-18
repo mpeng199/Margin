@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearch } from 'wouter';
 import { DateTime } from 'luxon';
 import { defineWebModule } from '@web/lib/module';
-import { Page } from '@web/app/Page';
+import { Page, ToolbarLabel } from '@web/app/Page';
 import { useApi, useAction } from '@web/lib/query';
 import { useNow, useSettings, isTyping } from '@web/lib/hooks';
 import { Button, IconButton, Segmented, Sheet, Tag, Toggle, Banner, Group, Item, Why, InfoTip, CapacityBar } from '@web/ui';
@@ -69,7 +69,7 @@ function CalendarsMenu() {
   };
   return (
     <div className="cal-menu" ref={ref}>
-      <Button icon="Layers" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="true">Calendars</Button>
+      <Button icon="Layers" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="true" title="Choose which calendars show"><ToolbarLabel>Calendars</ToolbarLabel></Button>
       {open && (
         <div className="cal-pop" role="dialog" aria-label="Calendar visibility">
           <div className="cal-pop-head">Show on this calendar</div>
@@ -170,7 +170,7 @@ function WeekView({ days, sources, today, onPick }: { days: RangeDay[]; sources:
           {layouts.map((l) => (
             <div key={l.date} className={`cal-allcell ${l.date === today ? 'is-today' : ''}`}>
               {l.allDay.map((it) => <EventChip key={it.id} item={it} className="cal-chip all" onPick={() => onPick({ item: it, date: l.date })} />)}
-              {l.before.length > 0 && <div className="tiny faint" title={l.before.map((b) => b.title).join(', ')}>{l.before.length} before 6 AM</div>}
+              {l.before.length > 0 && <div className="tiny faint ellipsis" title={l.before.map((b) => b.title).join(', ')}>{l.before.length} before 6 AM</div>}
             </div>
           ))}
         </div>

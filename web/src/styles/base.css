@@ -121,10 +121,32 @@ button { font: inherit; color: inherit; }
   transition: border-color 0.2s, background 0.2s;
 }
 .toolbar.scrolled { border-bottom-color: var(--line); }
-.toolbar h1 { font: 650 var(--t-title3) / 1 var(--font-display); letter-spacing: -0.01em; opacity: 0; transform: translateY(4px); transition: opacity 0.18s var(--ease), transform 0.18s var(--ease); }
+/* One line, always: the title and subtitle give way (the subtitle first) and end in an ellipsis; the actions keep
+   their size. Line height 1.3 so the clip doesn't cut descenders. */
+.toolbar h1 {
+  flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font: 650 var(--t-title3) / 1.3 var(--font-display); letter-spacing: -0.01em;
+  opacity: 0; transform: translateY(4px); transition: opacity 0.18s var(--ease), transform 0.18s var(--ease);
+}
+.toolbar h1 > * { max-width: 100%; vertical-align: middle; } /* a title with an icon, like a project's dot */
 .toolbar.scrolled h1 { opacity: 1; transform: none; }
-.toolbar .actions { margin-left: auto; display: flex; gap: var(--s2); align-items: center; -webkit-app-region: no-drag; }
+/* The subtitle can hold a control (a project's status chip): the padding keeps its focus ring inside the clip.
+   One made of parts is spaced like the large title's subtitle, and its last part takes the ellipsis. */
+.toolbar .tb-sub { flex: 0 1000 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 4px; margin: -4px; }
+.toolbar .tb-sub:has(> :not([popover])) { display: flex; align-items: center; gap: var(--s2); }
+.toolbar .tb-sub > :not([popover]) { flex: none; }
+.toolbar .tb-sub > :not([popover]):last-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.toolbar .tb-sub [popover] { white-space: normal; } /* a chip's menu wraps its lines as anywhere else */
+.toolbar .actions { flex: none; margin-left: auto; display: flex; gap: var(--s2); align-items: center; -webkit-app-region: no-drag; }
 .no-sidebar .toolbar { padding-left: 84px; }
+/* Back from a detour, at the leading edge: a chevron and the place's name. */
+.tb-back { flex: none; gap: 2px; padding: 0 10px 0 4px; }
+a.tb-back:hover { text-decoration: none; }
+/* Out of room (Page sets data-compact): labelled buttons show only their icon or count, their label kept as
+   their name, and keyboard hints hide. */
+.toolbar[data-compact] .tb-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.toolbar[data-compact] .btn:has(> .tb-label) { width: 30px; padding: 0; }
+.toolbar[data-compact] .actions .kbd { display: none; }
 .content { flex: 1; overflow-y: auto; padding: 0 var(--s8) var(--s12); }
 .content-narrow { max-width: 720px; margin: 0 auto; }
 .content-wide { max-width: 1120px; margin: 0 auto; }

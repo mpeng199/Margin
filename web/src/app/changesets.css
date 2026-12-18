@@ -1,7 +1,4 @@
-/* Review changes: the list of change sets, and one set's before → after diff. */
-a.btn.cs-back, a.btn.cs-back:hover { text-decoration: none; }
-.cs-back { padding-left: 6px; gap: 2px; }
-
+/* Review changes: the list of change sets, and one set's before → after diff. Back is the Page's (`back`). */
 a.cs-set { color: inherit; text-decoration: none; }
 a.cs-set:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 0; } /* the group clips an outer ring */
 
