@@ -5,6 +5,7 @@
 /* One scroller holds the sticky header and the 6 AM–midnight grid, so columns always line up. */
 .cal-scroll {
   --gutter: 52px;
+  container: cal-week / inline-size;
   height: max(420px, calc(100vh - 52px - 8px - 40px - 110px));
   overflow: auto;
   background: var(--bg-group);
@@ -12,17 +13,27 @@
   box-shadow: 0 0 0 0.5px var(--line);
   position: relative;
 }
-.cal-cols { display: grid; grid-template-columns: var(--gutter) repeat(7, minmax(104px, 1fr)); min-width: 780px; }
+/* All seven days fit at any window width, so Saturday is never out of sight: the narrowest window (760 px, or a
+   little over 900 px with the sidebar showing) gives a day 80 to 90 px. Event titles and times end in an ellipsis;
+   a day's free time and a clock-change tag take a second line instead. */
+.cal-cols { display: grid; grid-template-columns: var(--gutter) repeat(7, minmax(0, 1fr)); }
 .cal-sticky { position: sticky; top: 0; z-index: 4; background: var(--bg-group); border-bottom: 0.5px solid var(--line-strong); }
 
 .cal-dayhead { padding: var(--s2) var(--s2) var(--s2); border-left: 0.5px solid var(--line); display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.cal-dayhead > .row { flex-wrap: wrap; gap: 3px 6px; }
 .cal-dayhead.is-today, .cal-allcell.is-today, .cal-col.is-today { background-color: color-mix(in srgb, var(--accent) 5%, transparent); }
 .cal-daylink { display: flex; align-items: baseline; gap: 6px; }
 .cal-dow { font-size: var(--t-callout); font-weight: 500; color: var(--ink-2); }
 .cal-dom { font: 600 var(--t-title3) / 1 var(--font-display); min-width: 24px; height: 24px; display: inline-grid; place-items: center; border-radius: 12px; padding: 0 4px; }
 .cal-dom[data-today] { background: var(--accent); color: var(--accent-ink); }
-.cal-cap { line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-cap { line-height: 1.2; }
 .cal-cap.amber { color: var(--amber); font-weight: 500; }
+@container cal-week (width < 720px) {
+  .cal-cols { --gutter: 46px; }
+  .cal-hour { right: 6px; }
+  .cal-dayhead { padding: 6px; }
+  .cal-daylink { gap: 4px; }
+}
 
 .cal-allday { border-top: 0.5px solid var(--line); }
 .cal-gutter { position: relative; padding: 4px 6px 0 0; text-align: right; }
@@ -32,7 +43,7 @@
 /* Grid body */
 .cal-body { position: relative; }
 .cal-body .cal-gutter { padding: 0; }
-.cal-hour { position: absolute; right: 8px; line-height: 12px; background: var(--bg-group); }
+.cal-hour { position: absolute; right: 8px; line-height: 12px; white-space: nowrap; background: var(--bg-group); }
 .cal-col {
   position: relative; border-left: 0.5px solid var(--line); min-width: 0;
   background-image: repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px var(--hour-px));
@@ -65,7 +76,7 @@
 }
 .cal-ev-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-ev[data-source='fixed'] .cal-ev-title { font-weight: 500; }
-.cal-ev-time { color: var(--ink-2); white-space: nowrap; }
+.cal-ev-time { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .cal-chip { display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0; height: 20px; padding: 0 5px; border-radius: 4px; font-size: var(--t-sub); }
 .cal-chip-time { color: var(--ink-2); flex: none; }

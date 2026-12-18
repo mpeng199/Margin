@@ -2,7 +2,7 @@ import './changesets.css';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { DateTime } from 'luxon';
-import { Page } from './Page';
+import { Page, type Back } from './Page';
 import { useNav, isAt } from './nav';
 import { Section, Group, Item, Button, Empty, Tag, Icon, Input } from '../ui';
 import { useApi, queryClient } from '../lib/query';
@@ -40,20 +40,23 @@ if (typeof window !== 'undefined') {
 }
 const backFrom = (path: string) => (isList(path) ? origin || '/today' : isList(previous) ? '/changes' : origin || '/changes');
 
-function BackLink({ to }: { to: string }) {
+/** Back for the toolbar's leading edge: where it goes, named as the sidebar names the place. */
+function useBack(from: string): Back {
   const nav = useNav();
+  const to = backFrom(from);
   const path = to.split('?')[0];
   const label = isList(path) ? 'All Changes' : path === '/' ? 'Today' : isAt(path, '/settings') ? 'Settings' : nav.find((n) => isAt(path, n.path))?.label;
-  return <Link href={to} className="btn plain cs-back"><Icon name="ChevronLeft" size={15} />{label ? `Back to ${label}` : 'Back'}</Link>;
+  return { to, label };
 }
 
 // ---------------------------------------------------------------- the list
 export function ChangeSetsPage() {
   const pending = useApi<ChangeSet[]>('/api/changesets?status=pending');
   const all = useApi<ChangeSet[]>('/api/changesets');
+  const back = useBack('/changes');
   const history = (all.data ?? []).filter((s) => s.status !== 'pending').slice(0, 20);
   return (
-    <Page title="Review changes" subtitle="Nothing reaches Todoist or Google Calendar until you apply it." width="narrow" actions={<BackLink to={backFrom('/changes')} />}>
+    <Page title="Review changes" subtitle="Nothing reaches Todoist or Google Calendar until you apply it." width="narrow" back={back}>
       <Section title="Waiting for you">
         <Group>
           {pending.data && (pending.data.length ? pending.data.map((s) => <SetRow key={s.id} s={s} />) : <Empty>Nothing to review.</Empty>)}
@@ -102,10 +105,10 @@ export function ChangeSetPage({ id }: { id: string }) {
     if (s) setSelected(new Set(s.changes.filter((c) => c.status === 'pending').map((c) => c.id)));
     setEditing(null);
   }, [s?.id, s?.status]);
-  const back = backFrom(`/changes/${id}`);
+  const back = useBack(`/changes/${id}`);
   if (!s) {
     return (
-      <Page title="Review changes" width="narrow" actions={<BackLink to={back} />}>
+      <Page title="Review changes" width="narrow" back={back}>
         {q.isError ? <Empty>These changes aren’t here anymore.</Empty> : <div />}
       </Page>
     );
@@ -133,7 +136,7 @@ export function ChangeSetPage({ id }: { id: string }) {
       toast(`Applied ${ok} change${ok === 1 ? '' : 's'}.`);
       // A change can propose more (pausing a project hides its tasks): review those next, then go back.
       const next = out.changes.map((c) => c.result?.changeSetId).find((x): x is string => typeof x === 'string');
-      navigate(next ? `/changes/${next}` : back);
+      navigate(next ? `/changes/${next}` : back.to);
     } catch (e: any) {
       toast(e?.message ?? 'Those changes didn’t go through. Try again.');
     } finally { setBusy(false); }
@@ -144,14 +147,14 @@ export function ChangeSetPage({ id }: { id: string }) {
       await api.post(`/api/changesets/${id}/discard`);
       toast('Discarded. Nothing was changed.');
       void queryClient.invalidateQueries();
-      navigate(back);
+      navigate(back.to);
     } catch (e: any) {
       toast(e?.message ?? 'That didn’t go through. Try again.');
     } finally { setBusy(false); }
   };
 
   return (
-    <Page title={s.title} width="narrow" actions={<BackLink to={back} />}>
+    <Page title={s.title} width="narrow" back={back}>
       {s.summary && <div className="group pad md selectable cs-summary">{s.summary}</div>}
       <Section title={`${s.changes.length} change${s.changes.length === 1 ? '' : 's'}`} end={pending && open.length > 1 && (
         <button type="button" className="btn plain" disabled={!!editing} onClick={() => setSelected(all ? new Set() : new Set(open.map((c) => c.id)))}>
