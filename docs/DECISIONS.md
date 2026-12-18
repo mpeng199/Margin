@@ -315,3 +315,9 @@ Findings from the design review, fixed by parallel agents and merged into one br
   content. Choosing a place, Escape, the scrim or tabbing out closes it, and focus lands on the page title.
 - **Charts are named groups of named marks.** Each chart is one tab stop; the arrow keys, Home and End move
   between days, weeks or projects and show each one's tooltip.
+- **Back sits at the toolbar's leading edge** ("‹ All Changes"), as in macOS apps, not as a "Back to …" button
+  among the actions. To Review hides on the review pages it points to.
+- **The toolbar goes compact by measuring, not at a fixed width.** A page with room keeps its button labels at any
+  window size; one with a long title (a date range, a project name) drops them first, then truncates.
+- **The calendar's week view fits all seven days at any width** (about 83 px a day at the narrowest) instead of
+  scrolling sideways, so Saturday is never out of sight. Times end in an ellipsis; free time wraps.

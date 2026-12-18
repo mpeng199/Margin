@@ -46,8 +46,14 @@ Start Shutdown until the shutdown is logged, then Save as Task). An Add button i
 typed, the click puts the cursor in the field. In a modal sheet the primary waits until the form is complete,
 and a visible line says what's missing.
 
-**Detours come back.** Screens opened from somewhere else to finish one thing (Review changes, Get Help) show
-"Back to <place>" in the toolbar, and finishing (Apply, Discard) returns there.
+**Detours come back.** Screens opened from somewhere else to finish one thing (Review changes, Get Help in
+Evening mode) pass `back={{ to, label }}` to `Page`: "‹ Place" at the toolbar's leading edge, after the Sidebar
+button, named "Back to <place>" for VoiceOver. Finishing (Apply, Discard) returns there.
+
+**The toolbar keeps to one line.** `Page` measures it after each render and on resize. When a tool page's title
+or subtitle would be cut off, or an action would leave the window, it goes compact: buttons whose label is wrapped
+in `ToolbarLabel` show only their icon or count (the label stays their name) and keyboard hints hide. Past that,
+the title and subtitle end in an ellipsis, the subtitle first.
 
 **Lists that ask for a decision** (the Plan page is the model). A row is a checkbox, the title and one value
 (the estimate); everything else is in its ⋯ menu. Show the arithmetic behind a verdict on the screen ("Estimates
