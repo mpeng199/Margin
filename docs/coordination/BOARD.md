@@ -12,6 +12,10 @@ typecheck, 309 unit tests, build, e2e 5/5. Two follow-up agents are on keyboard 
 cards, Plan rows, icon names) and the toolbar at 760 px (a leading Back link, the calendar's header and
 Saturday column). A fresh-context usability test (D1.8) runs against a frozen copy of 84103b7.
 
+**Update, Dec 18:** the two follow-up agents are merged and the usability test is done; fixes for four of its
+five top findings are in db9d60b. Full checks green on the branch: typecheck, 309 unit tests, build, e2e 5/5.
+D1 is finished. What's left is below under "Open from the usability test" and "Waiting on the user".
+
 - **cloud**: session `margin-6c` in a claude.ai container. It integrates on branch
   `claude/brave-allen-7bia75`, merging every desktop branch, then running typecheck, unit tests, the web build
   and the e2e click-through (Chromium) and fixing what breaks. It can't reach the Mac.
@@ -69,13 +73,17 @@ If a task needs a file the other side owns, make the smallest change you can and
 | cloud agent: fixes2 | b0f234d merge: project status chip, glosses, Notes, Rules | Rules' ⓘ down from 10 to 1 (it lists every source); Notes has one primary. Its hover fix ended the `[[Maya]]` e2e flake. |
 | cloud | 3e7b987 follow-ups · 84103b7 rituals icon and copy | Check-in sheet shared with Insights; "From your notes" and "From last night" as meta; block titles carry their date. |
 | cloud agent: shutdown | 660367d merge: whole-row must-dos, one question per task, logged before "complete" | 309 tests; e2e 5/5 on the merged branch. |
+| cloud | b3cc9cb explanations without a source are visible text · debdbf6 docs | The ⓘ is only for rules with a source. |
+| cloud agent: narrow | merge of 1b1355c: Back at the toolbar's leading edge, one-line toolbar, 7-day week | The toolbar goes compact by measuring; Saturday always fits at 760 px. |
+| cloud agent: focus | merge of c9b5502: sheets trap Tab, palette returns focus, one-link project cards, Plan focus | Unknown icon names warn in development. |
+| cloud | 5b9c058 Get Help's Back · 340db1c docs · db9d60b usability fixes | Stop named in Settings; evening explains closed views; ⌘K says Project or Note; Get Help's levers; Music icon migration. |
 
 ## Tasks
 
 ### desktop
 - **D1** Finish the UI redesign. *Moved to cloud on Dec 13.* D1.1–D1.6 are merged (see the table). D1.7:
   DESIGN.md has the new patterns (glosses, ⓘ only for sourced rules, one primary, detours, keyboard and focus)
-  and DECISIONS.md has a "Redesign pass" section. In flight: two follow-up agents and the usability test (D1.8).
+  and DECISIONS.md has a "Redesign pass" section. D1.8, the usability test, ran Dec 17–18. *D1 is done.*
 - **D2** Capture shortcut in Settings: a `captureShortcut` setting in `modules/app` (default `Control+Option+Space`);
   the shell re-registers it on `settings.changed` and falls back to `MARGIN_CAPTURE_SHORTCUT`; if macOS
   refuses the shortcut, the setting says so in one line.
@@ -98,11 +106,28 @@ If a task needs a file the other side owns, make the smallest change you can and
   (`tests/e2e/setup.ts`). Ask runs against a scripted Claude that only the dev daemon has
   (`POST /api/ai/dev/scripted`). **For desktop:** run `npm run e2e` once on the Mac with installed Chrome and
   note the result in DESKTOP.md.
-- **C4** *(in progress, with D1; the a11y agent's pass is merged)* Design and accessibility pass on the redesign in Chromium: every screen in
+- **C4** *(done with D1: keyboard rows, menus, sheets, palette, charts, narrow layout)* Design and accessibility pass on the redesign in Chromium: every screen in
   light and dark, narrow and wide, Evening mode, keyboard only. Icon-only buttons must have names, and ⓘ and ⋯
   must work from the keyboard.
 - **C5** A Save as Template button on a project's Overview. The API already exists:
   `POST /api/projects/:id/save-template`.
+
+## Open from the usability test (D1.8, Dec 18)
+
+A fresh-context tester did 11 tasks on a frozen copy of 84103b7 (all succeeded; two only with effort).
+Fixed in db9d60b: the stop named in Settings, evening explains closed views, ⌘K labels, Get Help's levers.
+Focus after Make Optional was fixed by the focus agent.
+Still open:
+- **Free time counts the whole day, also later that day.** At 3:30 PM the Plan said "2h 48m free before your
+  9:00 PM stop" and "Fits", while only about 1h 5m was left on the calendar. `day.capacity(date)` uses wake to
+  stop (SPEC 4.1). Proposal: for today, count from now; keep the whole-day "full day" check for the banner.
+  It changes what "fits" means, so it waits for the user.
+- **Must-do pickers treat homework and carried tasks differently.** Plan's "Add a must-do from Todoist…" and the
+  shutdown's "Choose tomorrow's must-dos" left out a homework task and a task just carried to tomorrow.
+- **Smaller:** no skip link past the sidebar (17 stops); "Make Optional" has no undo and an optional row's menu
+  offers no way to make it count again; pausing a project in the evening counts as a broken stop; the sidebar says "Progress" where
+  the tab and ⌘K say "Insights"; fixed blocks rows clip at 800 px; Advanced shows a raw-JSON field for date wake
+  times.
 
 ## Waiting on the user
 

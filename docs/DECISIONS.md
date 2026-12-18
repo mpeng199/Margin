@@ -321,3 +321,10 @@ Findings from the design review, fixed by parallel agents and merged into one br
   window size; one with a long title (a date range, a project name) drops them first, then truncates.
 - **The calendar's week view fits all seven days at any width** (about 83 px a day at the narrowest) instead of
   scrolling sideways, so Saturday is never out of sight. Times end in an ellipsis; free time wraps.
+- **Sheets trap Tab with two hidden focus guards** at the sheet's edges rather than by catching Tab, so time and
+  date fields keep their own Tab order. Focus returns to the opener on close; after a refresh behind an open sheet
+  it moves only if it was lost to the page body.
+- **A work view reached in the evening shows the stop gate** ("Your stop was 9:00 PM", Back to Evening, I'm
+  breaking my stop) instead of the evening screen, so ⌘K never appears to do nothing. Today stays the evening.
+- **The stop is named in Settings** ("Stop and lights-out", with its arithmetic) though it isn't a setting of
+  its own: people look for it there.
