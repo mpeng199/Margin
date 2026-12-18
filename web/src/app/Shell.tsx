@@ -122,7 +122,8 @@ export function Shell() {
           </aside>
         ) : <div />}
         {sidebar.open && collapsed && <div className="side-scrim" onClick={closeNav} />}
-        {evening && !loc.startsWith('/help') && !loc.startsWith('/settings') && !loc.startsWith('/shutdown') ? (
+        {/* A work view reached in the evening (⌘K, a link) says why it's closed instead of showing the evening as if nothing happened. */}
+        {evening && !loc.startsWith('/help') && !loc.startsWith('/settings') && !loc.startsWith('/shutdown') && (!isWork(loc) || loc === '/' || isAt(loc, '/today')) ? (
           <EveningView />
         ) : locked && isWork(loc) ? (
           <StopGate mode={mode} />

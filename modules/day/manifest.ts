@@ -24,7 +24,7 @@ export const fixedBlockSchema = z.object({
 });
 
 const settings = z.object({
-  wakeTime: hhmm.default('06:30').meta({ title: 'Wake Time' }).describe('Your stop and lights-out are worked out from it.'),
+  wakeTime: hhmm.default('06:30').meta({ title: 'Wake Time' }).describe('Your stop and lights-out are worked out from it; see “Stop and lights-out” below.'),
   weekdayWake: z.array(hhmm.nullable()).length(7).default([null, null, null, null, null, null, null])
     .meta({ title: 'Wake Time by Weekday', advanced: true }).describe('For days you get up earlier, like badminton mornings.'),
   dateWake: z.record(z.string(), hhmm).default({}).meta({ title: 'Wake Time on Specific Dates', advanced: true }).describe('One-off changes, written as {"2026-12-20": "08:00"}.'),

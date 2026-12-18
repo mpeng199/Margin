@@ -47,7 +47,7 @@ export function ProjectPage({ params }: { params: { id: string } }) {
     return <Page title="Project" width="narrow"><Section><Group><Empty action={<Button onClick={() => navigate('/projects')}>All Projects</Button>}>This project no longer exists.</Empty></Group></Section></Page>;
   }
   return (
-    <Page title={p ? <span className="pj-title"><Dot color={p.color} size={12} />{p.name}</span> : 'Project'} subtitle={status.control ?? undefined} width={view === 'timeline' || view === 'calendar' ? 'full' : 'wide'}>
+    <Page title={p ? <span className="pj-title"><Dot color={p.color} size={12} /><span className="ellipsis">{p.name}</span></span> : 'Project'} subtitle={status.control ?? undefined} width={view === 'timeline' || view === 'calendar' ? 'full' : 'wide'}>
       <div className="pj-viewbar">
         <Segmented label="Project view" value={view} onChange={setView} options={VIEWS.map((v) => ({ value: v.value, label: v.label }))} />
         <span className="faint tiny">⌘⌥1 to 7</span>

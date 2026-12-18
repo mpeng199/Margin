@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Section, Group, Item, Button, Input, Icon, toast } from '@web/ui';
 import { useApi, queryClient } from '@web/lib/query';
 import { api } from '@web/lib/api';
+import { fmtTime } from '@web/lib/format';
 import { DaysOffPanel } from './DaysOff';
 
 export interface Block { id: string; label: string; kind: string; days: number[]; start: string; end: string }
@@ -38,6 +39,20 @@ export function FixedBlocksEditor({ blocks, onChange }: { blocks: Block[]; onCha
 }
 
 /** Settings → Sleep and Schedule: the fixed blocks, edited as rows instead of JSON, then days off school. */
+/** The stop and lights-out, named: they aren't settings of their own but follow from Wake Time and Sleep Need. */
+function StopPanel() {
+  const a = useApi<{ hardStop: string; lightsOut: string; lateNightMin: number; math: string[] }>('/api/day/anchors');
+  if (!a.data) return null;
+  return (
+    <Section title="Stop and lights-out" footer={`${a.data.math.join(' ')}. Change Wake Time, Sleep Need or, under Advanced, Wind-Down to move them.`}>
+      <Group>
+        <Item><div className="title">Stop</div><span className="meta num">{fmtTime(a.data.hardStop)}</span></Item>
+        <Item><div className="title">Lights-out</div><span className="meta num">{fmtTime(a.data.lightsOut)}</span></Item>
+      </Group>
+    </Section>
+  );
+}
+
 export function DaySettingsPanel() {
   const settings = useApi<{ fixedBlocks: Block[] }>('/api/settings/day');
   const [blocks, setBlocks] = useState<Block[] | null>(null);
@@ -50,6 +65,7 @@ export function DaySettingsPanel() {
   };
   return (
     <>
+      <StopPanel />
       <Section title="Fixed blocks" why="School, lab, commute, gym, dinner: the time that isn't yours to plan."
         end={<><Button disabled={!dirty} onClick={() => setBlocks(settings.data!.fixedBlocks)}>Revert</Button><Button variant="primary" disabled={!dirty} onClick={save}>Save</Button></>}>
         <FixedBlocksEditor blocks={blocks} onChange={setBlocks} />

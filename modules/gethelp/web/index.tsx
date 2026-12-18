@@ -95,8 +95,9 @@ function Workload() {
   if (!day) return null;
   const carried = queue.data?.length ?? 0;
   const levers = [
-    carried > 0 && { href: '/today', icon: 'ListChecks', title: 'Triage Carried Tasks', sub: `${carried} ${carried === 1 ? 'task has' : 'tasks have'} been carried three times.` },
-    has('/projects') && { href: '/projects', icon: 'FolderKanban', title: 'Pause a Project', sub: 'Nothing until the date you pick.' },
+    carried > 0 && { href: '/today', icon: 'ListRestart', title: 'Triage Carried Tasks', sub: `${carried} ${carried === 1 ? 'task has' : 'tasks have'} been carried three times.` },
+    has('/plan') && day.mode === 'day' && { href: '/plan', icon: 'ListChecks', title: 'Lighten Today’s Plan', sub: 'Make tasks optional, or move them to another day.' },
+    has('/projects') && { href: '/projects', icon: 'FolderKanban', title: 'Pause a Project', sub: 'Open it and choose Pause from its status. Nothing until the date you pick.' },
     has('/scripts') && { href: '/scripts', icon: 'MessageSquareText', title: 'Say-No Scripts', sub: 'Words for turning down a new ask.' },
     day.mode === 'day' && !day.lateNight && day.lateNightAvailable.allowed && { href: '/today?late=1', icon: 'Moon', title: 'Work Late Tonight', sub: 'Once a week. Your stop moves later; lights-out doesn’t.' },
   ].filter((l): l is { href: string; icon: string; title: string; sub: string } => !!l);

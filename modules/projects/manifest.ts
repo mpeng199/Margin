@@ -66,6 +66,9 @@ export default defineModule({
      CREATE TABLE project_templates (id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', data TEXT NOT NULL, created_at TEXT NOT NULL);
      CREATE TABLE project_status_log (id TEXT PRIMARY KEY, project_id TEXT NOT NULL, from_status TEXT, to_status TEXT NOT NULL, at TEXT NOT NULL, note TEXT NOT NULL DEFAULT '');
      CREATE INDEX project_status_log_project ON project_status_log(project_id, at);`,
+    // 'Music' is an alias lucide's icon table doesn't hold, so it drew a circle; the picker now offers EighthNotes.
+    `UPDATE projects SET icon = 'EighthNotes' WHERE icon = 'Music';
+     UPDATE project_templates SET data = json_set(data, '$.icon', 'EighthNotes') WHERE json_extract(data, '$.icon') = 'Music';`,
   ],
   service: createProjectsService,
   // One entry only: the sidebar component lists the individual projects under it.

@@ -82,7 +82,7 @@ export function Palette({ nav }: { nav: ModuleInfo['nav'] }) {
             ))}
             {(projects.data ?? []).filter((p) => p.status !== 'drop').map((p) => (
               <Command.Item key={p.id} value={`project ${p.name}`} onSelect={() => go(`/projects/${p.id}`)}>
-                <span className="dot" style={{ width: 9, height: 9, borderRadius: 5, background: p.color, display: 'inline-block', margin: '0 3px' }} /> {p.name}
+                <span className="dot" style={{ width: 9, height: 9, borderRadius: 5, background: p.color, display: 'inline-block', margin: '0 3px' }} /> {p.name}<span className="kbd">Project</span>
               </Command.Item>
             ))}
           </Grp>
@@ -124,7 +124,7 @@ export function Palette({ nav }: { nav: ModuleInfo['nav'] }) {
             <Grp flat={searching} heading="Notes">
               {notes.data.map((n) => (
                 <Command.Item key={n.id} value={`note ${n.title} ${n.area}`} onSelect={() => go(`/brain/${n.id}`)}>
-                  <Icon name="FileText" /> {n.title}<span className="kbd">{n.area}</span>
+                  <Icon name="FileText" /> {n.title}<span className="kbd">{n.area ? `Note · ${n.area}` : 'Note'}</span>
                 </Command.Item>
               ))}
             </Grp>
