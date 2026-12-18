@@ -43,14 +43,15 @@
 /* list */
 .pj-locked { display: flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: var(--t-callout); margin: calc(var(--s2) * -1) 0 var(--s6); }
 .pj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--s3); }
-.pj-card { display: flex; flex-direction: column; gap: 4px; min-height: 150px; padding: var(--s4); border-radius: var(--r-group); background: var(--bg-group); box-shadow: var(--shadow-card); }
+/* A card is one link: its name (ItemAction), whose hit area and focus ring cover the card; its buttons sit above it */
+.pj-card { position: relative; display: flex; flex-direction: column; gap: 4px; min-height: 150px; padding: var(--s4); border-radius: var(--r-group); background: var(--bg-group); box-shadow: var(--shadow-card); }
 .pj-card:hover { background: color-mix(in srgb, var(--bg-group), var(--ink) 3%); }
-.pj-card:focus-visible { box-shadow: var(--focus-ring), var(--shadow-card); border-radius: var(--r-group); }
+.pj-card .item-action:focus-visible::after { outline-offset: 1px; } /* the global ring's offset: a card isn't clipped by a group */
 .pj-card-icon { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; }
 .pj-card-name { font-weight: 600; font-size: var(--t-title3); margin-top: var(--s3); }
 .pj-card-sub { color: var(--ink-2); font-size: var(--t-callout); flex: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pj-card-time { display: flex; flex-direction: column; gap: 6px; margin-top: var(--s3); font-size: var(--t-sub); color: var(--ink-2); }
-.pj-card .btn { align-self: flex-start; margin-top: var(--s3); }
+.pj-card .btn { align-self: flex-start; margin-top: var(--s3); position: relative; z-index: 1; }
 .pj-wip { display: inline-flex; gap: 4px; }
 .pj-wip span { width: 22px; height: 8px; border-radius: 4px; background: var(--bg-inset); box-shadow: inset 0 0 0 1px var(--line); }
 .pj-wip span[data-on='true'] { background: var(--accent); box-shadow: none; }

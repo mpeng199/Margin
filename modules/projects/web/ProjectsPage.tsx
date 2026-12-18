@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useLocation, useSearch } from 'wouter';
 import { Page } from '@web/app/Page';
 import { api } from '@web/lib/api';
 import { useApi, useAction } from '@web/lib/query';
 import { fmtDur, relDayLower } from '@web/lib/format';
-import { Section, Group, Item, Button, Sheet, Field, Input, Select, Segmented, Banner, Empty, Tag, Icon, Disclosure, toast } from '@web/ui';
+import { Section, Group, Item, ItemAction, Button, Sheet, Field, Input, Select, Segmented, Banner, Empty, Tag, Icon, Disclosure, toast } from '@web/ui';
 import { slugify, statusGloss } from '../model';
 import { ActivateSheet } from './views/Activate';
 import { Dot, ErrorLine, ICONS, Swatches, useSend, type Project, type Summary, type SummaryProject, type Template } from './shared';
@@ -99,25 +99,25 @@ function NewProjectSheet({ onClose, locked, projects }: { onClose: () => void; l
   );
 }
 
+/** A card is one link, its name stretched over the whole card, plus its own buttons, which sit above the link. */
 function ProjectCard({ p, sp, restartDue, onActivate, onMove }: { p: Project; sp?: SummaryProject; restartDue?: boolean; onActivate?: () => void; onMove?: (dir: -1 | 1) => void }) {
-  const [, navigate] = useLocation();
   const spent = sp?.spent;
   const next = sp?.nextMilestone;
   const pct = spent && spent.budgetMin > 0 ? Math.min(100, (spent.actualMin / spent.budgetMin) * 100) : null;
   return (
-    <div className="pj-card" role="link" tabIndex={0} data-pj-row={p.id} onClick={() => navigate(`/projects/${p.id}`)}
-      title={onMove ? `${p.name}. ⌥⌘← and ⌥⌘→ reorder.` : p.name}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' && e.target === e.currentTarget) navigate(`/projects/${p.id}`);
-        if (onMove && e.altKey && e.metaKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) { e.preventDefault(); onMove(e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1); }
-      }}>
+    <div className="pj-card">
       <div className="row">
         <span className="pj-card-icon" style={{ background: `color-mix(in srgb, ${p.color} 16%, transparent)`, color: p.color }}><Icon name={p.icon || 'Folder'} size={16} /></span>
         <span className="grow" />
         {p.isSchool && <Tag>School</Tag>}
         {restartDue && <Tag tone="amber">Restart date</Tag>}
       </div>
-      <div className="pj-card-name">{p.name}</div>
+      <div className="pj-card-name">
+        <ItemAction href={`/projects/${p.id}`} data-pj-row={p.id} title={onMove ? `${p.name}. ⌥⌘← and ⌥⌘→ reorder.` : p.name}
+          onKeyDown={onMove && ((e: KeyboardEvent) => {
+            if (e.altKey && e.metaKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) { e.preventDefault(); onMove(e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1); }
+          })}>{p.name}</ItemAction>
+      </div>
       <div className="pj-card-sub">{next ? `${next.title}, ${relDayLower(next.date)}` : p.status === 'maintain' ? p.maintenance?.action || 'Kept at its minimum' : p.purpose || 'No milestone set'}</div>
       {pct !== null && (
         <div className="pj-card-time num" title="This week, logged against its weekly budget">
@@ -125,7 +125,7 @@ function ProjectCard({ p, sp, restartDue, onActivate, onMove }: { p: Project; sp
           <span>{fmtDur(spent!.actualMin)} of {fmtDur(spent!.budgetMin)}</span>
         </div>
       )}
-      {onActivate && <Button onClick={(e) => { e.stopPropagation(); onActivate(); }}>Activate…</Button>}
+      {onActivate && <Button onClick={onActivate}>Activate…</Button>}
     </div>
   );
 }

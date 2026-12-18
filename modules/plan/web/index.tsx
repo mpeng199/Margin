@@ -218,6 +218,13 @@ function AddFromTodoist({ shown, onPick }: { shown: Set<string>; onPick: (id: st
 
 const FLASH_MS = 1600;
 
+const laneOf = (p: DayPlan, id: string): Lane | null => {
+  const has = (rows: Row[]) => rows.some((t) => t.id === id);
+  return has(p.mustDos) ? 'must' : has(p.optional) ? 'optional' : has(p.homework) ? 'homework' : has(p.other) ? 'other' : null;
+};
+/** Rows whose lane change focus follows, each with the lane it left; `accept` for the capacity fix. */
+type Follow = { ids: string[]; from: (Lane | null)[]; accept?: boolean };
+
 function PlanPage() {
   const { date, plan: p } = usePlanDay();
   const day = useDay();
@@ -228,6 +235,7 @@ function PlanPage() {
   const [dropping, setDropping] = useState<Row | null>(null);
   const [prio, setPrio] = useState<Row | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  const [follow, setFollow] = useState<Follow | null>(null);
   useEffect(() => {
     if (!flash) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -235,19 +243,44 @@ function PlanPage() {
     const t = setTimeout(() => setFlash(null), FLASH_MS);
     return () => clearTimeout(t);
   }, [flash, p]);
+  // A row that changes lane is drawn anew in its new section, and the focused ⋯ (or fix button) goes with the old one.
+  // Once the plan shows the move, focus goes to the row's ⋯ in its new place; after the capacity fix, to Accept Plan
+  // if that opened up. Focus someone already put elsewhere stays there.
+  useEffect(() => {
+    if (!follow || !p) return;
+    if (follow.ids.some((id, i) => laneOf(p, id) === follow.from[i])) return; // the refetch hasn't landed yet
+    setFollow(null);
+    const now = document.activeElement;
+    if (now && now !== document.body) return;
+    const accept = document.getElementById('plan-accept') as HTMLButtonElement | null;
+    const to = follow.accept && accept && !accept.disabled ? accept
+      : document.getElementById(`plan-row-${follow.ids[0]}`)?.querySelector<HTMLElement>('[aria-haspopup="menu"]');
+    if (!to) return;
+    to.focus({ preventScroll: true });
+    to.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [follow, p]);
   if (!p || !date) return <Page title="Plan the Day" width="narrow"><div /></Page>;
   const stop = day.data?.anchors?.hardStop ? fmtTime(day.data.anchors.hardStop) : null;
   const shown = new Set([...p.mustDos, ...p.optional, ...p.homework, ...p.other].map((t) => t.id));
 
-  // A row that changes lane moves to another section: say where it went and flash it there.
+  // A row that changes lane moves to another section: say where it went and flash it there. Focus follows it, also
+  // when the must-do limit asks first and the row ends up optional or swapped in.
   const moved = (t: Row, msg: string) => { setFlash(t.id); toast(msg); };
-  const makeMust = async (t: Row) => { if (await mustDo.add(t.id, t.content)) moved(t, `“${t.content}” is a must-do.`); };
-  const makeOptional = async (t: Row) => { if (await mustDo.makeOptional(t.id, t.content)) moved(t, `“${t.content}” is optional now.`); };
+  const makeMust = async (t: Row, lane: Lane) => {
+    setFollow({ ids: [t.id], from: [lane] });
+    if (await mustDo.add(t.id, t.content)) moved(t, `“${t.content}” is a must-do.`);
+  };
+  const makeOptional = async (t: Row, lane: Lane) => {
+    setFollow({ ids: [t.id], from: [lane] });
+    if (await mustDo.makeOptional(t.id, t.content)) moved(t, `“${t.content}” is optional now.`);
+  };
   const fixOver = async (rows: Row[]) => {
-    let made = 0;
-    for (const t of rows) if (await mustDo.makeOptional(t.id, t.content)) made++;
-    if (made === rows.length) toast(made === 1 ? `“${rows[0].content}” is optional now.` : `${made} tasks are optional now.`);
-    else if (made) toast(`Made ${made} of ${rows.length} optional. Use each row’s ⋯ menu for the rest.`);
+    const from = new Map(rows.map((t) => [t.id, laneOf(p, t.id)]));
+    const made: string[] = [];
+    for (const t of rows) if (await mustDo.makeOptional(t.id, t.content)) made.push(t.id);
+    if (made.length === rows.length) toast(made.length === 1 ? `“${rows[0].content}” is optional now.` : `${made.length} tasks are optional now.`);
+    else if (made.length) toast(`Made ${made.length} of ${rows.length} optional. Use each row’s ⋯ menu for the rest.`);
+    if (made.length) setFollow({ ids: made, from: made.map((id) => from.get(id) ?? null), accept: true });
   };
   const accept = async () => { setBusy(true); try { await send('/api/plan/accept', { date }); toast('Plan accepted.'); } catch { /* toasted */ } finally { setBusy(false); } };
   const draft = async () => {
@@ -259,8 +292,8 @@ function PlanPage() {
   };
   const menu = (t: Row, lane: Lane) => (t.done ? null : (
     <Menu label={`More for ${t.content}`} items={[
-      lane !== 'must' && { label: 'Make Must-Do', onSelect: () => void makeMust(t) },
-      lane !== 'optional' && { label: 'Make Optional', onSelect: () => void makeOptional(t) },
+      lane !== 'must' && { label: 'Make Must-Do', onSelect: () => void makeMust(t, lane) },
+      lane !== 'optional' && { label: 'Make Optional', onSelect: () => void makeOptional(t, lane) },
       lane === 'must' && { label: 'Remove from Must-dos', onSelect: () => mustDo.remove(t.id) },
       lane === 'optional' && { label: 'Remove from Plan', onSelect: () => mustDo.remove(t.id) },
       { label: 'Priority…', onSelect: () => setPrio(t) },
@@ -276,7 +309,7 @@ function PlanPage() {
         {p.aiEnabled && <Button icon="Sparkles" disabled={busy} onClick={draft}>Draft with Claude</Button>}
         {accepted
           ? <Tag tone="green"><Icon name="Check" size={12} /> Accepted {fmtTime(p.acceptedAt!)}</Tag>
-          : <Button variant="primary" disabled={!p.canAccept || busy} onClick={accept} aria-describedby={p.canAccept ? undefined : 'plan-blocker'}>Accept Plan</Button>}
+          : <Button id="plan-accept" variant="primary" disabled={!p.canAccept || busy} onClick={accept} aria-describedby={p.canAccept ? undefined : 'plan-blocker'}>Accept Plan</Button>}
       </>}>
       {!accepted && !p.canAccept && <p id="plan-blocker" className="small plan-over plan-blocker">Accept Plan opens up once {p.capacity.loadMin > p.capacity.freeMin ? 'the plan fits before your stop' : `you have ${p.cap.limit} must-dos or fewer`}.</p>}
       <CapacityCard p={p} stop={stop} onFix={(rows) => void fixOver(rows)} />
