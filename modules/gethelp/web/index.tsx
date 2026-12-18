@@ -129,7 +129,7 @@ function HelpPage() {
   // Evening mode hides the sidebar, so this page needs its own way back.
   const evening = day?.mode === 'evening' && !day.workAllowed;
   return (
-    <Page title="Get Help" width="narrow" actions={evening && <Link href="/today" className="btn plain gh-back"><Icon name="ChevronLeft" size={15} />Back to Evening</Link>}>
+    <Page title="Get Help" width="narrow" back={evening ? { to: '/today', label: 'Evening' } : undefined}>
       <div className="gh-hero">
         <Icon name="LifeBuoy" size={22} className="gh-icon" />
         <h2>If things feel heavy, you don’t have to sort it out alone.</h2>
