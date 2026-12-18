@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Command, defaultFilter } from 'cmdk';
 import { useLocation } from 'wouter';
 import { Icon } from '../ui';
@@ -7,6 +7,21 @@ import { webModules, webModule } from '../lib/webModule';
 import { useModules, type ModuleInfo } from '../lib/hooks';
 import { useApi } from '../lib/query';
 import { humanize } from './Settings';
+import { SIDEBAR_TOGGLE_ID } from './nav';
+
+/**
+ * After a choice that goes somewhere, focus lands on the new page's title, as it does from the narrow sidebar. It waits
+ * a few frames for a page that is still loading, and leaves focus alone if the page put it somewhere (a sheet, a field).
+ */
+function focusPageTitle(was: Element | null, frames = 30) {
+  requestAnimationFrame(() => {
+    const now = document.activeElement;
+    if (now && now !== document.body && now !== was) return;
+    const h = document.querySelector<HTMLElement>('.main .page-head h1, .main .toolbar h1:not([aria-hidden="true"])');
+    if (h) h.focus();
+    else if (frames > 1) focusPageTitle(was, frames - 1);
+  });
+}
 
 /** Pages and actions first: a note titled "Late…" shouldn't outrank Work Late Tonight, nor a settings page the page itself. */
 const filter = (value: string, search: string, keywords?: string[]) =>
@@ -29,15 +44,32 @@ export function Palette({ nav }: { nav: ModuleInfo['nav'] }) {
   const projects = useApi<any[]>(enabled.has('projects') && open ? '/api/projects' : null);
   const notes = useApi<{ id: string; title: string; area: string }[]>(enabled.has('brain') && open ? '/api/brain/titles' : null);
   useEffect(() => { if (!open) setSearch(''); }, [open]);
+  // What had focus as the palette opened, read while rendering: once it mounts, its search field has focus.
+  const opener = useRef<Element | null>(null);
+  const wasOpen = useRef(false);
+  if (open !== wasOpen.current) {
+    wasOpen.current = open;
+    if (open) opener.current = document.activeElement;
+  }
   if (!open) return null;
-  const go = (path: string) => { closePalette(); navigate(path); };
+  /** Close and put focus back where it was. Search from the narrow sidebar hid with it, so its Sidebar button gets it. */
+  const dismiss = () => {
+    const el = opener.current;
+    if (el instanceof HTMLElement && el !== document.body) {
+      el.focus();
+      if (document.activeElement !== el && el.closest('#app-sidebar')) document.getElementById(SIDEBAR_TOGGLE_ID)?.focus();
+    }
+    closePalette();
+  };
+  /** Close, then go: focus moves to the new page's title. */
+  const go = (path: string) => { closePalette(); navigate(path); focusPageTitle(null); };
   const searching = search.trim().length >= 2;
   const commands = webModules.filter((w) => enabled.has(w.id)).flatMap((w) => w.commands ?? []);
   const groups = new Map<string, typeof commands>();
   for (const c of commands) { const g = c.group ?? 'Actions'; groups.set(g, [...(groups.get(g) ?? []), c]); }
   return (
-    <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) closePalette(); }}>
-      <Command label="Search Margin" loop filter={filter} onKeyDown={(e) => { if (e.key === 'Escape') closePalette(); }}>
+    <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); dismiss(); } }}>
+      <Command label="Search Margin" loop filter={filter} onKeyDown={(e) => { if (e.key === 'Escape') dismiss(); }}>
         <Command.Input autoFocus placeholder="Search pages, actions and settings" value={search} onValueChange={setSearch} />
         <Command.List>
           <Command.Empty>No matches.</Command.Empty>
@@ -55,7 +87,7 @@ export function Palette({ nav }: { nav: ModuleInfo['nav'] }) {
             ))}
           </Grp>
           <Grp flat={searching} heading="Actions">
-            <Command.Item value="quick capture" keywords={['new task', 'add task', 'inbox', 'jot']} onSelect={() => { closePalette(); openCapture(); }}>
+            <Command.Item value="quick capture" keywords={['new task', 'add task', 'inbox', 'jot']} onSelect={() => { dismiss(); openCapture(); }}>
               <Icon name="Plus" /> Quick Capture <span className="kbd">⌘N</span>
             </Command.Item>
             <Command.Item value="changes to review" keywords={['pending', 'approve', 'apply', 'proposed']} onSelect={() => go('/changes')}><Icon name="GitPullRequestArrow" /> Changes to Review</Command.Item>
@@ -65,9 +97,14 @@ export function Palette({ nav }: { nav: ModuleInfo['nav'] }) {
             <Grp key={g} flat={searching} heading={g}>
               {list.map((c) => (
                 <Command.Item key={c.id} value={`${g} ${c.label}`} keywords={c.keywords} onSelect={async () => {
-                  closePalette();
-                  const out = await c.run({ navigate });
-                  if (typeof out === 'string') navigate(out);
+                  // Focus goes back first, so a sheet the command opens returns it there; if the command goes somewhere, the title gets it.
+                  dismiss();
+                  const was = document.activeElement;
+                  let went = false;
+                  const to = (path: string) => { went = true; navigate(path); };
+                  const out = await c.run({ navigate: to });
+                  if (typeof out === 'string') to(out);
+                  if (went) focusPageTitle(was);
                 }}>
                   {c.label}{c.shortcut && <span className="kbd">{c.shortcut}</span>}
                 </Command.Item>

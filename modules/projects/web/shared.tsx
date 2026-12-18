@@ -35,7 +35,7 @@ export const STATUS_LABEL: Record<Status, string> = { core: 'Core', maintain: 'M
 export const STATUS_TONE: Record<Status, 'accent' | 'amber' | undefined> = { core: 'accent', maintain: undefined, pause: undefined, drop: undefined, proposed: 'amber' };
 
 export const COLOR_NAMES = ['Blue', 'Green', 'Orange', 'Purple', 'Teal', 'Indigo', 'Brown', 'Cyan', 'Yellow', 'Gray'];
-export const ICONS = ['Folder', 'GraduationCap', 'Send', 'FlaskConical', 'Users', 'Microscope', 'BookOpen', 'Atom', 'HeartHandshake', 'MapPin', 'Leaf', 'Workflow', 'Box', 'CalendarClock', 'Briefcase', 'Code', 'Palette', 'Music', 'Dumbbell', 'Globe'];
+export const ICONS = ['Folder', 'GraduationCap', 'Send', 'FlaskConical', 'Users', 'Microscope', 'BookOpen', 'Atom', 'HeartHandshake', 'MapPin', 'Leaf', 'Workflow', 'Box', 'CalendarClock', 'Briefcase', 'Code', 'Palette', 'EighthNotes', 'Dumbbell', 'Globe'];
 
 export const Dot = ({ color, size = 10 }: { color: string; size?: number }) => <span className="pj-dot" style={{ background: color, width: size, height: size }} aria-hidden="true" />;
 

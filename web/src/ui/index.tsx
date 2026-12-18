@@ -3,7 +3,7 @@
  * Vernacular: macOS System Settings (grouped inset lists), not a card grid.
  */
 import { icons, Check as CheckIcon, X, Info } from 'lucide-react';
-import { createContext, useContext, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type Ref, type KeyboardEvent as ReactKeyboardEvent, type ButtonHTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref, type KeyboardEvent as ReactKeyboardEvent, type ButtonHTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Link } from 'wouter';
 export { toast } from './toast';
 
@@ -27,8 +27,20 @@ export function IconButton({ icon, label, className = '', ...rest }: ButtonHTMLA
   );
 }
 
+const unknownIcons = new Set<string>();
+/**
+ * A lucide icon by its key in lucide-react's `icons` (PascalCase, e.g. 'CalendarDays'). Some named exports, such as
+ * Trash2 or Music, are aliases that aren't keys there. An unknown name draws a plain circle; development warns once.
+ */
 export function Icon({ name, size = 16, strokeWidth = 1.75, className, style }: { name: string; size?: number; strokeWidth?: number; className?: string; style?: React.CSSProperties }) {
-  const C = (icons as Record<string, any>)[name] ?? icons.Circle;
+  let C = (icons as Record<string, any>)[name];
+  if (!C) {
+    if (import.meta.env.DEV && !unknownIcons.has(name)) {
+      unknownIcons.add(name);
+      console.warn(`Icon: “${name}” isn’t a key of lucide-react’s icons, so a circle shows in its place.`);
+    }
+    C = icons.Circle;
+  }
   return <C size={size} strokeWidth={strokeWidth} className={className} style={style} aria-hidden="true" />;
 }
 
@@ -259,23 +271,76 @@ export function Banner({ tone, icon, children, why, action, onDismiss }: { tone?
   );
 }
 
-/** Modal sheet: one short task, Escape closes, focus moves in. */
+/** What Tab reaches inside `root`, in order: rendered, enabled, not tabindex -1, and one stop per radio group. */
+function tabStops(root: HTMLElement): HTMLElement[] {
+  const all = [...root.querySelectorAll<HTMLElement>(`${CONTROLS}, [contenteditable]:not([contenteditable="false"])`)];
+  return all.filter((el) => {
+    if (el.tabIndex < 0 || el.matches(':disabled') || el.closest('[inert]') || !(el.checkVisibility?.({ visibilityProperty: true }) ?? el.getClientRects().length > 0)) return false;
+    if (!(el instanceof HTMLInputElement && el.type === 'radio' && el.name)) return true;
+    const group = all.filter((x): x is HTMLInputElement => x instanceof HTMLInputElement && x.type === 'radio' && x.name === el.name && x.form === el.form);
+    return el === (group.find((x) => x.checked) ?? group[0]);
+  });
+}
+/** Focus the first or last stop in a sheet, or the sheet itself when it has none. */
+function focusEnd(dialog: HTMLElement, end: 'first' | 'last') {
+  const stops = tabStops(dialog);
+  (stops[end === 'first' ? 0 : stops.length - 1] ?? dialog).focus();
+}
+/** Where focus starts in a sheet: its first field or text button, never a ⓘ or an icon button when there's a choice. */
+const FIRST_STOP = 'input, textarea, select, button:not(.btn.icon):not(.info-btn)';
+/** Tab past a sheet's last control, or Shift+Tab before its first, lands on one of these and wraps around. */
+const GUARD: CSSProperties = { position: 'fixed', width: 1, height: 0, overflow: 'hidden', opacity: 0, pointerEvents: 'none' };
+
+/**
+ * Modal sheet for one short task. Focus moves in (a field with autoFocus keeps it) and goes back to what had it
+ * when the sheet closes. Tab and Shift+Tab cycle inside and never reach the page behind. Escape closes an open ⋯ menu
+ * or ⓘ first, then the sheet. A sheet or the palette opened over this one gets the keys.
+ */
 export function Sheet({ open, onClose, title, subtitle, children, footer, wide }: { open: boolean; onClose: () => void; title: ReactNode; subtitle?: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.activeElement as HTMLElement | null;
-    const first = ref.current?.querySelector<HTMLElement>('input, textarea, select, button:not(.btn.icon)');
-    first?.focus();
-    // Escape closes an open ⋯ menu or ⓘ first; the next one closes the sheet.
-    const h = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector(':popover-open')) { e.stopPropagation(); onClose(); } };
-    window.addEventListener('keydown', h, true);
-    return () => { window.removeEventListener('keydown', h, true); prev?.focus?.(); };
-  }, [open, onClose]);
+  const close = useRef(onClose);
+  useLayoutEffect(() => { close.current = onClose; });
+  // What had focus as the sheet opened, read while rendering: by the time effects run, an autoFocus field inside has it.
+  const opener = useRef<Element | null>(null);
+  const wasOpen = useRef(false);
+  if (open !== wasOpen.current) {
+    wasOpen.current = open;
+    if (open) opener.current = typeof document === 'undefined' ? null : document.activeElement;
+  }
+  useLayoutEffect(() => {
+    const dialog = ref.current, overlay = dialog?.parentElement;
+    if (!open || !dialog || !overlay) return;
+    const back = opener.current instanceof HTMLElement && !dialog.contains(opener.current) ? opener.current : null;
+    if (!dialog.contains(document.activeElement)) {
+      const stops = tabStops(dialog);
+      (stops.find((el) => el.matches(FIRST_STOP)) ?? stops[0] ?? dialog).focus();
+    }
+    const onTop = () => { const all = document.querySelectorAll('.overlay'); return all[all.length - 1] === overlay; };
+    const onKey = (e: KeyboardEvent) => {
+      if (!onTop()) return;
+      if (e.key === 'Escape') {
+        if (document.querySelector(':popover-open')) return; // the open ⋯ menu or ⓘ closes first
+        e.stopPropagation();
+        close.current();
+      } else if (e.key === 'Tab' && !overlay.contains(document.activeElement)) {
+        e.preventDefault(); // focus got behind the sheet (a toast, a script): Tab brings it back in
+        focusEnd(dialog, e.shiftKey ? 'last' : 'first');
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      // Unless something else took focus on purpose, it goes back to what had it before the sheet.
+      const now = document.activeElement;
+      if (back?.isConnected && (!now || now === document.body || dialog.contains(now))) back.focus();
+    };
+  }, [open]);
   if (!open) return null;
+  const wrap = (end: 'first' | 'last') => () => { if (ref.current) focusEnd(ref.current, end); };
   return (
     <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className={`sheet ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined} ref={ref}>
+      <span tabIndex={0} data-focus-guard="" style={GUARD} onFocus={wrap('last')} />
+      <div className={`sheet ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined} tabIndex={-1} ref={ref}>
         <header>
           <h2>{title}</h2>
           {subtitle && <p>{subtitle}</p>}
@@ -283,6 +348,7 @@ export function Sheet({ open, onClose, title, subtitle, children, footer, wide }
         <div className="sheet-body">{children}</div>
         {footer && <footer>{footer}</footer>}
       </div>
+      <span tabIndex={0} data-focus-guard="" style={GUARD} onFocus={wrap('first')} />
     </div>
   );
 }
